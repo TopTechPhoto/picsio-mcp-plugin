@@ -41,11 +41,20 @@ jobs:
           # Claude plugin starts to ship it.
           git read-tree --empty
           for path in \
-            .claude-plugin/plugin.json .claude-plugin/icon.png .mcp.json \
+            .claude-plugin/plugin.json .mcp.json \
             README.md LICENSE NOTICE commands skills; do
             git ls-tree -r "$source_sha" -- "$path" | git update-index --index-info
             git ls-files --error-unmatch -- "$path" >/dev/null
           done
+
+          # The directory refuses an update that adds or changes an image, so the
+          # branch ships none, and its README leaves out the logo.
+          readme="$(git show "$source_sha:README.md" | sed -e '/^<img /d' | sed -e '/./,$!d' | git hash-object -w --stdin)"
+          git update-index --cacheinfo "100644,$readme,README.md"
+          if git ls-files | grep -iE '\.(png|jpe?g|gif|webp|ico|svg|woff2?|ttf|otf)$'; then
+            echo "::error::The Claude plugin must not ship images or fonts"
+            exit 1
+          fi
           tree="$(git write-tree)"
 
           parent=()

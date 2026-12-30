@@ -132,7 +132,8 @@ Both pass under `--strict` as of v1.1.0. The command runs only some of the
 directory's checks. To run all of them before merging, start a new plugin
 submission in the [developer portal](https://claude.ai/directory/manage) with this
 repository and the `claude-plugin` branch, and select **Validate**. Nothing is submitted until
-you choose to. The Claude manifest uses `icon`, not `logo`. It isn't
+you choose to. The Claude manifest names no icon or
+logo, because the plugin ships no images. It isn't
 wired into our CI because the check needs the `claude` CLI installed and
 possibly authenticated; run it by hand before submitting.
 
@@ -168,8 +169,7 @@ so we find out before they do.
 - [x] `https://mcp.pics.io/mcp` answers OAuth discovery, advertising
       `resource: https://mcp.pics.io/mcp` and the read and write scopes.
 - [x] Version set and `CHANGELOG.md` written.
-- [x] Logo present, wired into the Codex and Cursor manifests, with a copy as the
-      Claude icon.
+- [x] Logo present, wired into the Codex and Cursor manifests.
 - [x] Repository is public, with a description, homepage and topics set.
 - [x] Commit tagged so the pinned SHA has a human-readable name.
 - [x] CI green on `master`, including the endpoint probe.
