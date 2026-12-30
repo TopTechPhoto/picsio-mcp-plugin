@@ -10,6 +10,7 @@ All notable changes to this plugin are documented here. The format follows
 
 - A workflow that publishes only the Claude plugin's files to the `claude-plugin`
   branch, for the Claude directory to follow.
+- Links to the public listings in the README.
 
 ### Changed
 
