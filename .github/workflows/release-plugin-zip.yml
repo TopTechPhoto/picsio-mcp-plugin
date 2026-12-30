@@ -174,13 +174,37 @@ jobs:
             exit 1
           fi
 
-          if jq -e '.mcpServers.picsio.extensions["com.openai"].auth? != null' mcp.json >/dev/null; then
-            echo "::error::mcp.json must omit auth and reuse the existing OpenAI app connection"
-            exit 1
-          fi
-
       - name: Validate manifests, skills and commands
         uses: ./.github/actions/validate
+
+      # OpenAI refuses a ZIP whose MCP server has no auth type. The Agent Plugins
+      # schema allows no "extensions" on a server, so master stays without it.
+      - name: Declare OAuth for the OpenAI portal
+        shell: bash
+        run: |
+          set -euo pipefail
+
+          origin="$(jq -r '.mcpServers.picsio.url | capture("^(?<o>https://[^/?#]+)").o' mcp.json)"
+          curl -fsSL --max-time 15 --retry 2 \
+            "$origin/.well-known/oauth-authorization-server" > "$RUNNER_TEMP/oauth.json"
+
+          # Only read scopes are requested. The Pics.io consent screen offers the
+          # write scopes itself, unchecked.
+          jq --slurpfile oauth "$RUNNER_TEMP/oauth.json" '
+            def endpoint($key):
+              $oauth[0][$key] // "" |
+              if startswith("https://") then . else error("OAuth discovery has no HTTPS " + $key) end;
+            .mcpServers.picsio.extensions["com.openai"].auth = {
+              type: "oauth",
+              authorizationUrl: endpoint("authorization_endpoint"),
+              tokenUrl: endpoint("token_endpoint"),
+              registrationUrl: endpoint("registration_endpoint"),
+              client: { mode: "dcr" },
+              baseScopes: ["assets_read", "collections_read", "keywords_read", "customFields_read"]
+            }
+          ' mcp.json > mcp.json.tmp
+          mv mcp.json.tmp mcp.json
+          jq . mcp.json
 
       - name: Build and verify ZIP
         id: package
@@ -241,9 +265,9 @@ jobs:
             fi
           done
 
-          if unzip -p "$zip_path" mcp.json | \
-            jq -e '.mcpServers.picsio.extensions["com.openai"].auth? != null' >/dev/null; then
-            echo "::error::Packaged mcp.json must omit the existing app's auth configuration"
+          if ! unzip -p "$zip_path" mcp.json | \
+            jq -e '.mcpServers.picsio.extensions["com.openai"].auth.type == "oauth"' >/dev/null; then
+            echo "::error::Packaged mcp.json must declare extensions.com.openai.auth.type"
             exit 1
           fi
 
