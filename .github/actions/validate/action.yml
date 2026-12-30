@@ -127,7 +127,7 @@ runs:
         }
         const portableAuth = portableServer?.extensions?.['com.openai']?.auth;
         if (portableAuth !== undefined) {
-          fail('mcp.json: omit the auth override and reuse the existing OpenAI app connection');
+          fail('mcp.json: leave out the com.openai auth block; the release workflow adds it to the ZIP');
         }
 
         // --- the shared description is identical everywhere ------------------------

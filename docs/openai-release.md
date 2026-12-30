@@ -19,7 +19,7 @@ versioned contract.
 | MCP server name | `picsio` |
 | Default MCP URL | `https://mcp.pics.io/mcp` |
 | MCP URL override | An HTTPS URL supplied through the workflow's `mcp_url` input |
-| Authentication | Configure or reuse it in OpenAI Platform; omit ZIP auth overrides |
+| Authentication | OAuth with DCR, declared in the ZIP's `mcp.json` by the workflow; not in the source file |
 | Release tag format | Bare semantic version, for example `1.0.2`; a manual run can create it automatically |
 | Release asset | `<plugin_name>-codex-plugin-<version>.zip` |
 
@@ -33,13 +33,21 @@ remain `picsio`.
 Do not remove either MCP file:
 
 - `mcp.json` is the portable Agent Plugins declaration used by OpenAI package
-  ingestion. It declares only `type: "streamable-http"` and the existing URL.
+  ingestion. In the source it declares only `type: "streamable-http"` and the
+  URL. The workflow adds the OAuth declaration to the packaged copy.
 - `.mcp.json` is the Codex compatibility declaration. It uses `type: "http"`
   and is referenced by `.codex-plugin/plugin.json`.
 
-Never add `extensions["com.openai"].auth`, a `clientId`, client secret, access
-token, authorization header, or static request headers to either MCP file. The
-plugin's authentication configuration belongs in OpenAI Platform, not the ZIP.
+OpenAI requires `extensions["com.openai"].auth` in the uploaded `mcp.json`. For
+OAuth with DCR it needs `type`, `authorizationUrl`, `tokenUrl`,
+`registrationUrl`, and `client.mode`. The workflow reads the three URLs from the
+MCP server's OAuth discovery document. `baseScopes` holds only the read scopes,
+because the Pics.io consent screen offers the write scopes itself.
+
+Don't add that block to the source `mcp.json`. The Agent Plugins 1.0.0 schema
+allows no `extensions` on a server, and clients that install from this repository
+may drop the server because of it. Never add a `clientId`, client secret, access
+token, authorization header, or static request headers to either MCP file.
 
 ## Validate a change locally
 
@@ -104,7 +112,8 @@ The workflow uses Node.js 26 on `ubuntu-latest` and performs these checks:
   a manual run, synchronized across every packaged manifest;
 - all version-bearing manifests are updated to the tag;
 - the validate action passes after the update;
-- neither MCP file contains an auth override, fixed credentials, or headers;
+- neither MCP file contains fixed credentials or headers;
+- the packaged `mcp.json` declares OAuth for OpenAI;
 - `plugin.json`, `mcp.json`, `.mcp.json`, the Codex overlay, skills, and logo
   exist at the ZIP root;
 - the ZIP has no wrapper directory, nested ZIP, `.git`, `.DS_Store`, or local
@@ -176,10 +185,11 @@ implementation.
 | --- | --- | --- |
 | `Plugin name must match the existing plugin` | An update ZIP used `picsio` instead of the existing plugin's assigned package name. | Run the workflow manually and pass the exact required value through `plugin_name`. |
 | `Keep the existing MCP connection` | Portable root `mcp.json` is missing from the ZIP. | Restore `mcp.json`, keep the `picsio` server name and URL, rebuild the ZIP, and upload it to the existing plugin. |
-| `This app already has authentication configured` | `mcp.json` includes an `extensions.com.openai.auth` override. | Remove the entire auth override and reuse authentication stored on the existing OpenAI app. |
+| `Declare extensions.com.openai.auth.type for the MCP server` | The ZIP was built before the workflow declared OAuth, or was assembled by hand. | Rebuild the release with the current workflow and upload it again. |
+| `This app already has authentication configured` | The portal kept the OAuth settings saved on the existing app. Seen in October 2026, before the auth type became required. | Check the saved connection under **MCPs**. If the portal refuses the ZIP both with and without the auth block, contact OpenAI support. |
 | `plugin_version_unchanged` | The release reused an uploaded version. | Create a release with a new bare semantic version. |
 | Release tag does not match package versions | A ZIP was assembled manually or an old workflow was used. | Run the current **Release plugin ZIP** workflow with the intended tag. |
-| OAuth uses the wrong client | The ZIP tries to replace authentication stored on the existing app. | Remove the entire auth override from `mcp.json`, rebuild, and upload again. |
+| OAuth uses the wrong client | The existing app keeps an earlier client registration, which an upload may not replace. | Check the saved connection under **MCPs** and reconnect there. |
 | ZIP has an extra top-level directory | The repository folder was zipped instead of its contents. | Use the release workflow; `plugin.json` and `mcp.json` must be at the archive root. |
 | Missing `destructiveHint` or other tool annotations | The hosted MCP server omits required tool metadata. | Fix and deploy the MCP server, then rescan; the ZIP cannot override scanned tool descriptors. |
 
