@@ -7,6 +7,7 @@
 
 [![Validate](https://github.com/TopTechPhoto/picsio-mcp-plugin/actions/workflows/validate.yml/badge.svg)](https://github.com/TopTechPhoto/picsio-mcp-plugin/actions/workflows/validate.yml)
 [![License: Apache 2.0](https://img.shields.io/badge/License-Apache_2.0-blue.svg)](./LICENSE)
+[![M8ven Score](https://m8ven.ai/badge/mcp/toptechphoto/picsio-mcp-plugin)](https://m8ven.ai/mcp/toptechphoto/picsio-mcp-plugin?s=readme)
 
 Pics.io is a digital asset management (DAM) system: a library of collections
 and files carrying keywords, faces, ratings, flags, color labels, custom fields
