@@ -34,6 +34,10 @@ updates it on every push to `master`. Don't edit the branch by hand. If the Clau
 plugin starts to ship a new top-level file or folder, add it to the list in that
 workflow.
 
+The branch holds no images. The directory refuses an update that adds, changes or
+removes only some of the live version's images, so the workflow drops the logo
+line from the README and fails if an image is on the list.
+
 ## Repository layout
 
 | Path | What it is |

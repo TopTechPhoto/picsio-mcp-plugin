@@ -17,6 +17,8 @@ All notable changes to this plugin are documented here. The format follows
 
 ### Removed
 
+- The icon from the Claude plugin, because the Claude directory refuses updates
+  that change images.
 - The static token example for clients without OAuth support.
 
 ## [1.1.0] — 2026-12-30
