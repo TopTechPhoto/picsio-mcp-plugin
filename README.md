@@ -91,6 +91,13 @@ Read tools are annotated `readOnlyHint: true`, and the confirmed ones
 | `/picsio:find-assets <what you need>` | Runs a collections-first asset search and reports the hits with previews. |
 | `/picsio:docs <question>` | Answers a how-to question from the Help Center, with links. |
 
+## Where to find us
+
+- **Claude**: [Pics.io in the Claude directory](https://claude.ai/directory/picsio)
+- **ChatGPT / Codex**: [Pics.io in ChatGPT plugins](https://chatgpt.com/plugins/plugin_asdk_app_6ae49b92202081918f20a86946590c7b)
+- **Gemini CLI**: [extensions gallery](https://geminicli.com/extensions/), listed as `picsio`
+- **M8ven Trust Index**: [Pics.io MCP](https://m8ven.ai/mcp/toptechphoto/picsio-mcp-plugin)
+
 ## Install
 
 ### Claude
