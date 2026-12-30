@@ -1,16 +1,17 @@
 # Contributing
 
 This repository is small but duplicated across five plugin ecosystems, so most
-mistakes are drift mistakes. `node scripts/validate.mjs` catches them — run it
-before you push.
+mistakes are drift mistakes. The validate action catches them; run it before you
+push.
 
 ## Setup
 
-Node 26 for the validator, `curl` and `python3` for the Help Center index
-refresh. No dependencies to install.
+Node 26 and [`yq`](https://github.com/mikefarah/yq). No dependencies to install.
+The validator lives inside the
+[validate action](./.github/actions/validate/action.yml), so run it from there:
 
 ```bash
-node scripts/validate.mjs
+yq -r '.runs.steps[0].run' .github/actions/validate/action.yml | node --input-type=module -
 ```
 
 Before a submission — not on every change — also run the check the review
@@ -22,9 +23,7 @@ claude plugin validate .claude-plugin/plugin.json --strict
 ```
 
 It isn't in CI because it needs the `claude` CLI installed and possibly
-authenticated. Note that Claude Code's plugin manifest schema has no `logo`
-field, so `.claude-plugin/plugin.json` deliberately omits one — the Codex and
-Cursor manifests carry it instead.
+authenticated.
 
 ## The duplication rule
 
@@ -47,8 +46,8 @@ The validator fails the build on any mismatch, so you'll find out either way —
 but finding out locally is faster.
 
 Versioning is [semver](https://semver.org/): patch for wording and fixes, minor
-for a new skill or command, major for a breaking change to the tool surface.
-Add an entry to [`CHANGELOG.md`](./CHANGELOG.md) with every release.
+for a new skill, command or tool, major for a breaking change to the tool
+surface. The Claude directory needs a higher version in every release. Add an entry to [`CHANGELOG.md`](./CHANGELOG.md) with every release.
 
 OpenAI/Codex release ZIPs use the GitHub release tag as their version and are
 built by CI. Follow [`docs/openai-release.md`](./docs/openai-release.md); do not
@@ -75,7 +74,9 @@ collections-first strategy, which parameters take ids instead of names, the
 fact that the Help Center's search page is client-rendered. Skip generic advice.
 
 Only reference tools that exist in [`mcp-manifest.json`](./mcp-manifest.json);
-the validator checks every `picsio_*` mention in every markdown file.
+the validator checks every `picsio_*` mention in the README, skills and commands.
+When the server's tools change, update that file from the server's `tools/list`
+and add new tools to the README, or the validator fails.
 
 ## Adding a command
 
@@ -85,8 +86,8 @@ frontmatter. Commands should delegate to a skill rather than restating it.
 ## Things this plugin deliberately does not ship
 
 The official Claude marketplace runs an automated security and privacy review
-of the **whole repository**, not just the loaded surface. Three constraints
-follow from it, and the validator enforces the first:
+of the **whole repository**, not just the loaded surface. Four constraints
+follow from it, and the validator enforces the first and last:
 
 1. **No hooks.** A `UserPromptSubmit`, `PreToolUse` or `PostToolUse` hook that
    isn't gated to Pics.io-relevant sessions is an automatic fail — it observes
@@ -95,9 +96,14 @@ follow from it, and the validator enforces the first:
    server fails review unless the description and README disclose it *and*
    document an opt-out. Simpler not to have one.
 3. **Nothing dormant.** Installing from a git source clones the entire repo to
-   the user's disk. Scripts under `scripts/`, `examples/` or `.claude/` are
-   reviewed even though nothing loads them. Don't add code that reads
+   the user's disk, so everything in it is reviewed. Don't add code that reads
    credentials, environment variables or files outside the project.
+4. **No scripts or programs.** The directory accepts only Markdown, text, JSON,
+   YAML and common image files from organizations that aren't Verified. Put
+   repository tooling in workflow YAML under `.github/`.
+
+Write front matter as plain `field: value` lines, with double quotes around any
+value that holds a colon, `#`, bracket or quote.
 
 And the description must match the behaviour: if a change makes the plugin do
 something a user reading the install description wouldn't expect, update the
@@ -116,5 +122,4 @@ Two consequences worth keeping in mind:
 ## Pull requests
 
 Keep them scoped — one skill, one fix, one version bump. Say what you changed
-and why in the body, and confirm `node scripts/validate.mjs` passes. CI runs the
-validator plus a liveness probe of the MCP endpoint on every PR.
+and why in the body. CI runs the validator plus a liveness probe of the MCP endpoint on every PR.

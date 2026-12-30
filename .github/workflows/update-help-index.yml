@@ -1,0 +1,67 @@
+name: Refresh Help Center index
+
+# Regenerates skills/picsio-help-docs/reference/article-index.md from the live
+# Help Center sitemap. Run it after documentation changes, then download the
+# article-index artifact and commit it.
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  index:
+    name: Build article index
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build the index from the sitemap
+        run: |
+          set -euo pipefail
+
+          OUT="skills/picsio-help-docs/reference/article-index.md"
+          SITEMAP="https://help.pics.io/sitemap.xml"
+
+          curl -fsSL --max-time 30 "$SITEMAP" \
+            | grep -oE '<loc>https://help\.pics\.io/en/(articles|collections)/[^<]*</loc>' \
+            | sed 's|<loc>||; s|</loc>||' \
+            | sort -u \
+            | python3 -c '
+          import datetime, re, sys
+
+          urls = [line.strip() for line in sys.stdin if line.strip()]
+          if not urls:
+              sys.exit("sitemap returned no article or collection URLs")
+
+          sections = [u for u in urls if "/collections/" in u]
+          articles = [u for u in urls if "/articles/" in u]
+
+          def title(url):
+              slug = url.rstrip("/").rsplit("/", 1)[-1]
+              return re.sub(r"^\d+-", "", slug).replace("-", " ").strip().capitalize()
+
+          out = [
+              "# Pics.io Help Center index\n",
+              "Generated from <https://help.pics.io/sitemap.xml>. "
+              "Regenerate with the Refresh Help Center index workflow.\n",
+              f"Snapshot taken {datetime.date.today().isoformat()} — "
+              f"{len(sections)} sections, {len(articles)} articles. "
+              "Titles are derived from URL slugs, so treat them as hints, not exact headings. "
+              "Always open the article to quote it.\n",
+              "## Sections\n",
+          ]
+          out += [f"- [{title(u)}]({u})" for u in sorted(sections, key=title)]
+          out += ["\n## Articles\n"]
+          out += [f"- [{title(u)}]({u})" for u in sorted(articles, key=title)]
+          out.append("")
+
+          sys.stdout.write("\n".join(out))
+          ' > "$OUT"
+
+          echo "Wrote $OUT"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: article-index
+          path: skills/picsio-help-docs/reference/article-index.md

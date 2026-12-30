@@ -42,9 +42,11 @@ Identical to the `description` field in every manifest. Keep them in sync.
 
 > Connect your AI assistant to your Pics.io digital asset library. Browse and
 > search collections, find assets with rich filters — keywords, people, ratings,
-> color labels, file types, dates — read full metadata, and pull safe previews,
-> so answers are grounded in the approved files your team actually ships.
-> Read-only.
+> color labels, file types, dates — read full metadata and video transcripts,
+> and show previews, so answers are grounded in the approved files your team
+> actually ships. With write access turned on, it can also upload files, edit
+> titles, descriptions, keywords and custom fields, rename and move assets,
+> organize collections, and send assets to the trash.
 
 ### Example use cases
 
@@ -126,10 +128,11 @@ claude plugin validate .                              # marketplace manifest
 claude plugin validate .claude-plugin/plugin.json     # plugin manifest
 ```
 
-Both pass under `--strict` as of v0.1.0. Warnings don't fail the review, but a
-clean run is a better submission artifact — that's why `.claude-plugin/plugin.json`
-carries no `logo` field: Claude Code doesn't recognize one, and the Codex and
-Cursor manifests that do use it are validated by their own ecosystems. It isn't
+Both pass under `--strict` as of v1.1.0. The command runs only some of the
+directory's checks. To run all of them before merging, start a new plugin
+submission in the [developer portal](https://claude.ai/directory/manage) with this
+repository and your branch, and select **Validate**. Nothing is submitted until
+you choose to. The Claude manifest uses `icon`, not `logo`. It isn't
 wired into our CI because the check needs the `claude` CLI installed and
 possibly authenticated; run it by hand before submitting.
 
@@ -141,12 +144,13 @@ plugin for any of:
 
 | Check | Where we stand |
 | --- | --- |
-| Ungated `UserPromptSubmit` / `PreToolUse` / `PostToolUse` hooks | We ship no hooks at all; `validate.mjs` fails the build if a `hooks/` directory appears. |
+| Ungated `UserPromptSubmit` / `PreToolUse` / `PostToolUse` hooks | We ship no hooks at all; the validate action fails the build if a `hooks/` directory appears. |
 | Undisclosed telemetry — any outbound call to a host other than the declared MCP server, without disclosure *and* an opt-out | None. The only non-MCP destination is `help.pics.io` for public docs, disclosed in the README's "What this plugin does and doesn't do" section. |
-| Description that doesn't match behaviour | The description says read-only search over a Pics.io library; that is exactly the tool surface. |
+| Description that doesn't match behaviour | The description covers search, reading, and the optional write tools. Update it whenever the tool surface changes. |
 | Credential reads routed cross-service | No code in the repo reads credentials. |
 | Coercive or injection-style text in skills, commands or README | None; `CONTRIBUTING.md` makes this a rule for new skills. |
-| Dormant code anywhere in the tree — `scripts/`, `.claude/`, `examples/` | Two maintenance scripts, both documented in the README, neither part of the installed surface. `.claude/` is gitignored. |
+| Dormant code anywhere in the tree | No script files. Repository tooling is workflow YAML under `.github/`. `.claude/` is gitignored. |
+| Script, program or other restricted file types, unless the organization is Verified | None. The validate action fails on any tracked file outside the accepted types. |
 
 It also records `may_make_external_network_calls` (true for us — the remote MCP
 server and the docs site) and `may_download_additional_software` (false).
@@ -159,18 +163,19 @@ so we find out before they do.
 
 ## Pre-submission checklist
 
-- [x] `node scripts/validate.mjs` passes.
+- [x] The validate action passes.
 - [x] `claude plugin validate` passes on both manifests, under `--strict`.
 - [x] `https://mcp.pics.io/mcp` answers OAuth discovery, advertising
-      `resource: https://mcp.pics.io/mcp` and the four read-only scopes.
+      `resource: https://mcp.pics.io/mcp` and the read and write scopes.
 - [x] Version set and `CHANGELOG.md` written.
-- [x] `assets/logo.png` present, wired into the Codex and Cursor manifests.
+- [x] Logo present, wired into the Codex and Cursor manifests, with a copy as the
+      Claude icon.
 - [x] Repository is public, with a description, homepage and topics set.
 - [x] Commit tagged so the pinned SHA has a human-readable name.
 - [x] CI green on `master`, including the endpoint probe.
 - [ ] OAuth flow completed end to end in a real client (Claude, then Codex).
 - [ ] README install steps verified by someone who has not installed it before.
-- [ ] `assets/logo.png` replaced with a 512×512 export from the brand kit —
+- [ ] Logo replaced with a 512×512 export from the brand kit —
       see [`assets/README.md`](../assets/README.md).
 
 ## Other directories

@@ -2,8 +2,8 @@
   "$schema": "https://json.schemastore.org/claude-code-plugin-manifest.json",
   "name": "picsio",
   "displayName": "Pics.io",
-  "version": "0.1.0",
-  "description": "Connect your AI assistant to your Pics.io digital asset library. Browse and search collections, find assets with rich filters — keywords, people, ratings, color labels, file types, dates — read full metadata, and pull safe previews, so answers are grounded in the approved files your team actually ships. Read-only.",
+  "version": "1.1.0",
+  "description": "Connect your AI assistant to your Pics.io digital asset library. Browse and search collections, find assets with rich filters — keywords, people, ratings, color labels, file types, dates — read full metadata and video transcripts, and show previews, so answers are grounded in the approved files your team actually ships. With write access turned on, it can also upload files, edit titles, descriptions, keywords and custom fields, rename and move assets, organize collections, and send assets to the trash.",
   "author": {
     "name": "TopTechPhoto",
     "email": "admin@toptechphoto.com",
@@ -12,6 +12,11 @@
   "homepage": "https://pics.io",
   "repository": "https://github.com/TopTechPhoto/picsio-mcp-plugin",
   "license": "Apache-2.0",
+  "icon": "./.claude-plugin/icon.png",
+  "documentationUrl": "https://github.com/TopTechPhoto/picsio-mcp-plugin#readme",
+  "supportUrl": "https://help.pics.io/en/",
+  "privacyPolicyUrl": "https://pics.io/privacy-policy",
+  "termsOfServiceUrl": "https://pics.io/terms-of-use",
   "keywords": [
     "picsio",
     "dam",

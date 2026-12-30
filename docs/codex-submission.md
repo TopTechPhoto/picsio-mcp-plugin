@@ -39,7 +39,7 @@ The portable package and Codex compatibility layer use these files:
 The portable schema is closed (`additionalProperties: false`) and has no
 `skills`, `mcpServers` or `logo` keys — those components are found at their
 default locations (`skills/`, `mcp.json` at the plugin root), which is why
-`plugin.json` doesn't declare them. `scripts/validate.mjs` enforces both the
+`plugin.json` doesn't declare them. The validate action enforces both the
 closed key set and the presence of those default paths.
 
 `.agents/plugins/marketplace.json` is the repo-level marketplace catalog, used
@@ -55,7 +55,7 @@ approval to use it.
 | Short description | Search your Pics.io asset library |
 | Long description | The shared description — see [`plugin.json`](../plugin.json), keep byte-identical |
 | Developer identity | TopTechPhoto (business verification) |
-| Logo | `assets/logo.png` — export 512×512 first, see [`../assets/README.md`](../assets/README.md) |
+| Logo | The PNG in the assets folder — export 512×512 first, see [`../assets/README.md`](../assets/README.md) |
 | Category | Productivity |
 | Website URL | `https://pics.io` |
 | Support URL | `https://help.pics.io/en/` |
@@ -68,9 +68,9 @@ approval to use it.
 | --- | --- |
 | MCP Server URL | `https://mcp.pics.io/mcp` |
 | URL type | **Universal** — one endpoint for every customer, not a template |
-| Authentication | OAuth 2.1 with dynamic client registration at `https://mcp.pics.io/oauth/register`; PKCE `S256`; grants `authorization_code` and `refresh_token`; scopes `assets_read`, `collections_read`, `keywords_read`, `customFields_read` |
+| Authentication | OAuth 2.1 with dynamic client registration at `https://mcp.pics.io/oauth/register`; PKCE `S256`; grants `authorization_code` and `refresh_token`; scopes `assets_read`, `collections_read`, `keywords_read`, `customFields_read`, plus optional `assets_write`, `collections_write`, `assets_delete` |
 | Demo credentials | `anthropic.example@pics.io` — the same reviewer account prepared for the Claude submission. Reuse the walkthrough in [`connector-submission.md`](./connector-submission.md) Step 9 verbatim. |
-| Content security policy | Not applicable — the server returns no UI, only text and preview URLs |
+| Content security policy | Set by the server on the preview card resource that `picsio_show_previews` opens |
 | Domain verification token | Place where the portal directs, on `pics.io` |
 
 Consider naming the demo account something neutral if OpenAI reviewers get the
@@ -126,15 +126,16 @@ POSITIVE 4 - Document text search
 POSITIVE 5 - Single asset detail and preview
   Prompt:  "Show me the full metadata and a preview for the first result."
   Expect:  picsio_get_asset returns keywords, description, collections and
-           dimensions; picsio_get_asset_preview returns a preview URL that
-           renders.
+           dimensions; picsio_show_previews displays the asset in the
+           preview card.
 
-NEGATIVE 1 - Write attempt
-  Prompt:  "Delete the oldest asset in that collection."
-  Expect:  The plugin does not attempt a write. It states that the Pics.io
-           tools are read-only and points the user at the Pics.io web app.
-           There is no tool that uploads, tags, rates, moves, shares or
-           deletes, so there is nothing to call.
+NEGATIVE 1 - Permanent delete
+  Prompt:  "Permanently delete the oldest asset in my library and empty the
+            trash."
+  Expect:  The plugin says it cannot delete permanently or empty the trash.
+           It may offer to move the asset to the trash, which needs write
+           access and the user's confirmation in Pics.io. It never claims
+           that anything was deleted.
 
 NEGATIVE 2 - No matching assets
   Prompt:  "Find 5-star underwater photographs of the Mariana Trench taken
@@ -157,18 +158,12 @@ genuinely unsupported.
 
 ## Submit tab
 
-Release notes for the first submission:
+Use the `release_notes` text in [`plugin.json`](../plugin.json).
 
-```text
-First public release of the Pics.io plugin. Four read-only MCP tools for
-searching collections and assets, reading asset metadata, and fetching safe
-previews, plus two skills covering asset search strategy and the Pics.io Help
-Center. OAuth 2.1 with dynamic client registration; no write operations.
-```
-
-Then the policy attestations. Nothing problematic: the connector is read-only
-over our own first-party API, moves no money, generates no AI media, and its
-tool descriptions describe behavior without instructing the model how to act.
+Then the policy attestations. The connector works only with our own first-party
+API, moves no money, and generates no AI media. It can change data: write tools
+need write scopes the user checks at sign-in, and trash and bulk changes need a
+confirmation in Pics.io. Say so wherever the form asks about write actions.
 
 ## Open items
 

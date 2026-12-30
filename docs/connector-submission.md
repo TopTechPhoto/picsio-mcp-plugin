@@ -29,19 +29,41 @@ its own; there's nothing to apply for.
 
 ## Step 3 — Tools
 
-Syncs automatically from the live server. All four are read-only and carry the
-required `title` and `readOnlyHint`, so none should be flagged:
+Syncs automatically from the live server. All 26 carry a `title`,
+`readOnlyHint` and `destructiveHint`:
 
 | Tool | Title | Annotation |
 | --- | --- | --- |
+| `picsio_show_previews` | Show Pics.io previews | `readOnlyHint: true` |
+| `picsio_refresh_preview_urls` | Refresh Pics.io preview links | `readOnlyHint: true` |
 | `picsio_search_collections` | Search Pics.io collections | `readOnlyHint: true` |
 | `picsio_search_assets` | Search Pics.io assets | `readOnlyHint: true` |
 | `picsio_get_asset` | Get Pics.io asset | `readOnlyHint: true` |
+| `picsio_get_asset_transcript` | Get Pics.io asset transcript | `readOnlyHint: true` |
 | `picsio_get_asset_preview` | Get Pics.io asset preview | `readOnlyHint: true` |
+| `picsio_list_keywords` | List Pics.io keywords | `readOnlyHint: true` |
+| `picsio_list_custom_fields` | List Pics.io custom fields | `readOnlyHint: true` |
+| `picsio_get_metadata_completeness` | Get Pics.io metadata completeness | `readOnlyHint: true` |
+| `picsio_update_asset_text` | Update Pics.io asset text | write, not destructive |
+| `picsio_add_asset_keywords` | Add Pics.io asset keyword | write, not destructive |
+| `picsio_remove_asset_keywords` | Remove Pics.io asset keyword | write, not destructive |
+| `picsio_update_asset_custom_fields` | Update Pics.io custom field | write, not destructive |
+| `picsio_create_collection` | Create Pics.io collection | write, not destructive |
+| `picsio_update_collection` | Update Pics.io collection | write, not destructive |
+| `picsio_rename_asset` | Rename Pics.io asset | write, not destructive |
+| `picsio_move_asset` | Move Pics.io asset | write, not destructive |
+| `picsio_upload_asset` | Upload a Pics.io file | write, not destructive |
+| `picsio_trash_assets` | Trash Pics.io assets | `destructiveHint: true` |
+| `picsio_bulk_set_title` | Set Pics.io asset titles | `destructiveHint: true` |
+| `picsio_bulk_set_description` | Set Pics.io asset descriptions | `destructiveHint: true` |
+| `picsio_bulk_add_keywords` | Add a Pics.io keyword | `destructiveHint: true` |
+| `picsio_bulk_remove_keywords` | Remove a Pics.io keyword | `destructiveHint: true` |
+| `picsio_bulk_update_custom_fields` | Update a Pics.io custom field | `destructiveHint: true` |
+| `picsio_bulk_move_assets` | Move Pics.io assets | `destructiveHint: true` |
 
-No write tools, so the "separate read and write tools" rule and the catch-all
-`api_request` rejection don't apply. No tool takes a freeform endpoint path, so
-no API-docs reference is required in a description.
+Read and write actions are separate tools, and no tool takes a freeform endpoint
+path. Write tools are listed only for a token that includes write scopes, so sync
+with an account that has write access to see all of them.
 
 ## Step 4 — Listing
 
@@ -59,7 +81,7 @@ asset library"* (41) or *"Find the approved file, not last year's version"* (47)
 **Description** (≤2,000)
 
 > Pics.io is a digital asset management system. This connector gives Claude
-> read-only access to your Pics.io library so answers come from the approved
+> access to your Pics.io library so answers come from the approved
 > files your team actually ships, instead of a guess or a stale copy someone
 > kept locally.
 >
@@ -75,12 +97,12 @@ asset library"* (41) or *"Find the approved file, not last year's version"* (47)
 > shoot, auditing what a campaign collection actually contains, or locating the
 > one PDF that mentions a specific phrase.
 >
-> Everything is read-only. There is no tool that uploads, tags, rates, moves,
-> shares or deletes anything — for changes, users go to the Pics.io web app.
-> Access is scoped by OAuth to four read scopes (assets, collections, keywords,
-> custom fields) and every result is filtered by the signed-in user's own
-> Pics.io permissions, so the connector can never surface an asset that user
-> couldn't find in the app themselves.
+> Reading is the default. If your team turns on MCP Write and you allow it at
+> sign-in, Claude can also upload files, edit titles, descriptions, keywords and
+> custom fields, rename and move assets, and create or edit collections. Trash
+> and bulk changes wait for your confirmation in Pics.io, and nothing is deleted
+> permanently. Every result and change is limited by your own Pics.io
+> permissions.
 >
 > Requires a Pics.io account. Sign-in happens through OAuth on the first tool
 > call — nothing to paste, no key to store.
@@ -94,7 +116,7 @@ closest matches the portal actually offers.
 | Documentation URL | `https://github.com/TopTechPhoto/picsio-mcp-plugin` — see the open item below |
 | Privacy policy URL | `https://pics.io/privacy-policy` |
 | Support contact | `admin@toptechphoto.com` |
-| Icon | `assets/logo.png` — see the open item below |
+| Icon | The PNG in the assets folder — see the open item below |
 | URL slug | `picsio` — **permanent once published**, so agree on it before submitting |
 
 ## Step 5 — Use cases
@@ -103,7 +125,7 @@ closest matches the portal actually offers.
 
 ```text
 Pics.io is a digital asset management system. This connector gives Claude
-read-only access to a team's asset library, so answers resolve to specific
+access to a team's asset library, so answers resolve to specific
 approved files instead of guesses.
 
 1. Pull the approved assets for a deliverable.
@@ -139,9 +161,8 @@ approved files instead of guesses.
    resolves to a specific asset id with a preview link, scoped to what the
    signed-in user is permitted to see.
 
-All five are read-only. The connector exposes no tool that uploads, tags,
-rates, moves, shares or deletes anything; users make changes in the Pics.io
-web app.
+All five only read. With write access, users can also ask Claude to tag, retitle,
+move, upload or trash assets.
 ```
 
 **What users need before connecting**
@@ -155,7 +176,9 @@ plans — if it is, say which, here.
 
 **Does the connector read data, write data, or both**
 
-> Reads only.
+> Both. Reading is the default. Writing needs a current Micro, Small or
+> Enterprise plan or an active trial, MCP Write turned on for the team, and the
+> write boxes checked at sign-in.
 
 ## Step 6 — Company
 
@@ -177,7 +200,7 @@ discovery documents:
 | Authorization / token | `https://mcp.pics.io/oauth/authorize`, `https://mcp.pics.io/oauth/token` |
 | PKCE | `S256` |
 | Grants | `authorization_code`, `refresh_token` |
-| Scopes | `assets_read`, `collections_read`, `keywords_read`, `customFields_read` |
+| Scopes | `assets_read`, `collections_read`, `keywords_read`, `customFields_read`, and optional `assets_write`, `collections_write`, `assets_delete` |
 | Protected resource | `https://mcp.pics.io/mcp` |
 
 Not a no-auth server, not a custom connection, and no Anthropic-held client
@@ -189,7 +212,7 @@ individual tools prompt on demand" case.
 
 | Question | Answer |
 | --- | --- |
-| Whose API is behind the server | **Our own first-party API.** `mcp.pics.io` is a thin read-only wrapper over `api.pics.io`, both operated by TopTechPhoto. |
+| Whose API is behind the server | **Our own first-party API.** `mcp.pics.io` is a thin wrapper over `api.pics.io`, both operated by TopTechPhoto. |
 | Personal health data | No |
 | Sponsored content | No |
 
@@ -249,11 +272,12 @@ STEP 2 - ADD THE CONNECTOR
 STEP 3 - CONNECT
 
   Click Connect. A browser window opens on pics.io with a consent screen
-  listing four read-only scopes: assets_read, collections_read,
-  keywords_read, customFields_read. Approve it.
+  listing the read scopes: assets_read, collections_read, keywords_read,
+  customFields_read. If MCP Write is on for the team, it also offers three
+  unchecked write choices. Check them to test the write tools. Approve it.
 
-  You are returned to Claude, the connector shows as connected, and four
-  tools become available.
+  You are returned to Claude, the connector shows as connected, and the
+  read tools become available, plus the write tools if you allowed them.
 
 
 STEP 4 - EXERCISE EACH TOOL
@@ -289,17 +313,26 @@ STEP 4 - EXERCISE EACH TOOL
      "Show me the full metadata for the first asset from step 3."
      Expect: keywords, description, collections, dimensions, preview URL.
 
-  7. picsio_get_asset_preview
-     "Show me a preview of that asset."
-     Expect: a preview URL that renders. Oversized and unsupported files are
-     refused with an explanation rather than a generic error - that is
-     intended behavior, not a failure.
+  7. picsio_show_previews
+     "Show me that asset."
+     Expect: the asset in a preview card, or a plain preview link in clients
+     that do not support cards.
+
+  8. picsio_update_asset_text (only with write access)
+     "Set the description of that asset to 'Reviewed'."
+     Expect: the new description on that asset.
+
+  9. picsio_trash_assets (only with write access)
+     "Move that asset to the trash."
+     Expect: a confirmation link. Nothing changes until you open it and
+     confirm in Pics.io.
 
 
 NOTES FOR THE REVIEWER
 
-  - The connector is read-only. No tool uploads, tags, rates, moves, shares
-    or deletes anything, so nothing you do in this account can damage it.
+  - Without the write choices, no tool changes anything. With them, trash and
+    bulk changes need a confirmation in Pics.io, and trashed assets can be
+    restored there.
   - Every result is filtered by the signed-in user's own Pics.io permissions,
     so a "not found" can legitimately mean "not visible to this account".
   - To disconnect, remove the connector in Claude, or revoke access from
@@ -317,7 +350,7 @@ custom connector in Claude, against this same account.
 Seven acknowledgments, all required: directory guidelines, first-party API
 usage, financial transactions, AI media generation, prompt injection,
 conversation data collection, public documentation. Nothing here is a problem —
-the connector is read-only over our own API, moves no money, generates no AI
+the connector works over our own API, moves no money, generates no AI
 media, collects no conversation data, and its tool descriptions describe
 behaviour without instructing Claude how to act.
 
@@ -330,7 +363,7 @@ behaviour without instructing Claude how to act.
    stand in, but a `help.pics.io` article titled something like "Connect Pics.io
    to Claude" is the better answer and is what users will look for. Docs can be
    shared privately with Anthropic during review if the article isn't live yet.
-2. **Icon.** `assets/logo.png` is 196×196 — fine for a plugin card, likely
+2. **Icon.** The PNG in the assets folder is 192×192 — fine for a plugin card, likely
    undersized for a directory listing. Export the square mark at 512×512 from
    the brand kit; see [`../assets/README.md`](../assets/README.md).
 3. **Test account.** `anthropic.example@pics.io` — create and populate it per

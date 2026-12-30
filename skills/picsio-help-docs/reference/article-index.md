@@ -1,6 +1,6 @@
 # Pics.io Help Center index
 
-Generated from <https://help.pics.io/sitemap.xml>. Regenerate with `scripts/update-help-index.sh`.
+Generated from <https://help.pics.io/sitemap.xml>. Regenerate with the Refresh Help Center index workflow.
 
 Snapshot taken 2026-09-15 — 15 sections, 132 articles. Titles are derived from URL slugs, so treat them as hints, not exact headings. Always open the article to quote it.
 

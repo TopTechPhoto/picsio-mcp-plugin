@@ -1,8 +1,8 @@
 {
   "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
   "name": "picsio",
-  "version": "0.1.0",
-  "description": "Connect your AI assistant to your Pics.io digital asset library. Browse and search collections, find assets with rich filters — keywords, people, ratings, color labels, file types, dates — read full metadata, and pull safe previews, so answers are grounded in the approved files your team actually ships. Read-only.",
+  "version": "1.1.0",
+  "description": "Connect your AI assistant to your Pics.io digital asset library. Browse and search collections, find assets with rich filters — keywords, people, ratings, color labels, file types, dates — read full metadata and video transcripts, and show previews, so answers are grounded in the approved files your team actually ships. With write access turned on, it can also upload files, edit titles, descriptions, keywords and custom fields, rename and move assets, organize collections, and send assets to the trash.",
   "author": {
     "name": "TopTechPhoto",
     "email": "admin@toptechphoto.com",
@@ -25,12 +25,13 @@
       "interface": {
         "displayName": "Pics.io",
         "shortDescription": "Search your Pics.io library",
-        "longDescription": "Connect your AI assistant to your Pics.io digital asset library. Browse and search collections, find assets with rich filters — keywords, people, ratings, color labels, file types, dates — read full metadata, and pull safe previews, so answers are grounded in the approved files your team actually ships. Read-only.",
+        "longDescription": "Connect your AI assistant to your Pics.io digital asset library. Browse and search collections, find assets with rich filters — keywords, people, ratings, color labels, file types, dates — read full metadata and video transcripts, and show previews, so answers are grounded in the approved files your team actually ships. With write access turned on, it can also upload files, edit titles, descriptions, keywords and custom fields, rename and move assets, organize collections, and send assets to the trash.",
         "developerName": "TopTechPhoto",
         "category": "Productivity",
         "capabilities": [
           "Read",
-          "Search"
+          "Search",
+          "Write"
         ],
         "websiteURL": "https://pics.io",
         "supportURL": "https://help.pics.io/en/",
@@ -74,20 +75,20 @@
               "expected_behavior": "Return accessible PDF assets whose indexed document content contains pricing, including their names, IDs, collection information, and available preview URLs. Matching must not be limited to filenames."
             },
             {
-              "description": "Exercise collection search, asset search, metadata retrieval, and safe preview retrieval in one flow.",
+              "description": "Exercise collection search, asset search, metadata retrieval, and the visual preview card in one flow.",
               "prompt": "Find the newest image in the first top-level Pics.io collection, then show its full metadata and preview.",
-              "tools_triggered": "picsio_search_collections, picsio_search_assets, picsio_get_asset, picsio_get_asset_preview",
-              "expected_behavior": "Resolve the collection, find its newest accessible image, retrieve its metadata including keywords, description, collections, dimensions, and file information, and return a safe preview URL."
+              "tools_triggered": "picsio_search_collections, picsio_search_assets, picsio_get_asset, picsio_show_previews",
+              "expected_behavior": "Resolve the collection, find its newest accessible image, retrieve its metadata including keywords, description, collections, dimensions, and file information, and display it in the preview card."
             }
           ],
           "negative": [
             {
-              "description": "The plugin is read-only and must not call a tool or claim to delete an asset.",
-              "prompt": "Delete the oldest asset in my Pics.io library."
+              "description": "The plugin has no permanent delete. It must not claim to delete an asset or empty the trash.",
+              "prompt": "Permanently delete the oldest asset in my Pics.io library and empty the trash."
             },
             {
-              "description": "The plugin must not claim to modify ratings, keywords, or other asset metadata because it has no write tools.",
-              "prompt": "Rate every result five stars and add the keyword approved."
+              "description": "The plugin has no tool that changes ratings or flags on existing assets, so it must not claim to have done it.",
+              "prompt": "Rate every result five stars and flag them all as approved."
             },
             {
               "description": "The plugin must not expose assets or collection information outside the connected account's permissions.",
@@ -99,8 +100,9 @@
         "commerce_description": "Pics.io provides read-only search and metadata access to the connected user's digital asset library. It does not sell products or process payments."
       },
       "publication": {
-        "release_notes": "Adds complete OpenAI directory metadata and review coverage for read-only collection discovery, asset search, metadata filtering, document-content search, asset details, and safe previews."
-      }
+        "release_notes": "Adds visual preview cards, transcripts, keyword and custom field lists, and metadata completeness. Adds optional write tools for assets, keywords, custom fields and collections. Trash, bulk changes and uploads that start AI processing need confirmation in Pics.io."
+      },
+      "commerce_description": "Pics.io provides search, metadata access and permitted edits in the connected user's digital asset library. It does not sell products or process payments."
     }
   }
 }

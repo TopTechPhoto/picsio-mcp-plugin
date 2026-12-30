@@ -97,7 +97,7 @@ jobs:
         with:
           node-version: '26'
 
-      - name: Set release version and validate plugin files
+      - name: Set release version, package name and MCP URL
         shell: bash
         run: |
           set -euo pipefail
@@ -163,8 +163,6 @@ jobs:
             update_manifest mcp.json '.mcpServers.picsio.url = $mcp_url'
           fi
 
-          MCP_URL="$mcp_url" OPENAI_PLUGIN_NAME="$package_plugin_name" node scripts/validate.mjs
-
           if jq -e '
             .. | objects | to_entries[]? |
             select(
@@ -180,6 +178,9 @@ jobs:
             echo "::error::mcp.json must omit auth and reuse the existing OpenAI app connection"
             exit 1
           fi
+
+      - name: Validate manifests, skills and commands
+        uses: ./.github/actions/validate
 
       - name: Build and verify ZIP
         id: package

@@ -46,7 +46,7 @@ plugin's authentication configuration belongs in OpenAI Platform, not the ZIP.
 Use Node.js 26. The validator has no npm dependencies.
 
 ```bash
-node scripts/validate.mjs
+yq -r '.runs.steps[0].run' .github/actions/validate/action.yml | node --input-type=module -
 ```
 
 Before releasing, confirm the portable package identity and MCP connection:
@@ -103,7 +103,7 @@ The workflow uses Node.js 26 on `ubuntu-latest` and performs these checks:
 - the MCP endpoint is the default URL or the valid HTTPS `mcp_url` supplied to
   a manual run, synchronized across every packaged manifest;
 - all version-bearing manifests are updated to the tag;
-- `node scripts/validate.mjs` passes after the update;
+- the validate action passes after the update;
 - neither MCP file contains an auth override, fixed credentials, or headers;
 - `plugin.json`, `mcp.json`, `.mcp.json`, the Codex overlay, skills, and logo
   exist at the ZIP root;

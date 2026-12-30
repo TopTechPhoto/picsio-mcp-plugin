@@ -1,22 +1,28 @@
 ---
 name: picsio-asset-search
-description: Find files, folders and their metadata in a Pics.io digital asset library using the Pics.io MCP tools. Use whenever someone asks to find, locate, list, count or pull assets — photos, videos, logos, PDFs, product shots, brand files — or asks what is in a collection, folder, campaign or lightboard, or asks about an asset's keywords, rating, flag, color label, size or upload date. Also use for phrasings like "do we have a photo of X", "where are the approved logos", "show me the hero images from the spring campaign", or any request naming Pics.io or a DAM library.
+description: "Find files, folders and their metadata in a Pics.io digital asset library using the Pics.io MCP tools, and make changes there when asked. Use whenever someone asks to find, locate, list, count or pull assets — photos, videos, logos, PDFs, product shots, brand files — or asks what is in a collection, folder, campaign or lightboard, or asks about an asset's keywords, rating, flag, color label, size or upload date. Also use for phrasings like 'do we have a photo of X', 'where are the approved logos', 'show me the hero images from the spring campaign'; for requests to upload, tag, rename, move or trash assets or edit their metadata; or any request naming Pics.io or a DAM library."
 ---
 
 # Searching a Pics.io library
 
 Pics.io is a digital asset management (DAM) system. The library is a tree of
-**collections** (folders) holding **assets** (files). The MCP tools are
-**read-only** — you can find and describe assets, never change them.
+**collections** (folders) holding **assets** (files). The read tools below are
+always available. Write tools are listed only when the user granted write
+access; see [Making changes](#making-changes).
 
 ## Tools
 
-| Tool | What it returns |
+| Tool | What it does |
 | --- | --- |
-| `picsio_search_collections` | Collections by name/path/description, or the children of one collection. Gives `id`, `name`, `description`, `path`, `has_child`, `archived`. |
-| `picsio_search_assets` | Assets matching text plus filters. Gives `id`, `name`, file type, collections and a preview URL. |
-| `picsio_get_asset` | Full metadata for one asset id — keywords, description, collections, dimensions, preview URL. |
-| `picsio_get_asset_preview` | A safe preview URL for one asset id. Rejects oversized and unsupported files with an explanation. |
+| `picsio_search_collections` | Find collections by name, path or description, or list the children of one. Returns `id`, `name`, `description`, `path`, `has_child`, `archived` and asset counts. |
+| `picsio_search_assets` | Search assets by free text plus filters: type, keywords, faces, assignees, flag, rating, color label, file size, date ranges, collections. Text queries also return matching transcript segments. |
+| `picsio_get_asset` | Full metadata for one asset: title, keywords, description, collections, dimensions, transcript status, preview link. |
+| `picsio_get_asset_transcript` | Timed, speaker-labelled transcript segments of one video or audio asset. |
+| `picsio_get_asset_preview` | A short-lived preview link for one asset. Unsupported files are rejected with an explanation. |
+| `picsio_show_previews` | Shows up to 24 assets as a visual preview card in the chat. |
+| `picsio_list_keywords` | Keywords with ids, paths and usage counts. |
+| `picsio_list_custom_fields` | The library's custom field schema. |
+| `picsio_get_metadata_completeness` | How complete metadata is across the library or one collection. |
 
 ## The one rule that matters: collections first
 
@@ -66,8 +72,8 @@ Translate the user's words into filters instead of stuffing everything into
 | "deleted", "archived" | `trashed`, `include_archived` |
 
 `keywords`, `faces`, `assignees` and `created_by` take **ids, not names**. If
-you only have a name, put it in `query` (free text already covers keywords) or
-narrow by collection instead — do not invent ids.
+you only have a keyword's name, look up its id with `picsio_list_keywords`. For
+the rest, put the name in `query` or narrow by collection instead — do not invent ids.
 
 Defaults worth knowing: `recursive` is true, `sort_order` is `desc`,
 `*_match` is `oneOf`, `limit` caps at 100.
@@ -96,17 +102,56 @@ Never present a near-miss as the answer.
   Autumn 2025."*
 - List name, type, and the metadata the user actually asked about — rating,
   keywords, upload date. Don't dump every field.
-- Include the preview URL for visual assets so the user can look.
+- When the user wants to see assets, call `picsio_show_previews` with their ids.
+  If no card appears, give the preview links as plain links.
 - Call `picsio_get_asset` only for the handful of assets you are discussing in
   depth. Don't fan out over every search hit.
-- Page with `offset` when the user wants more than the first `limit`.
+- For more results, pass `next_cursor` back as `cursor` with the same filters
+  while `has_more` is true.
+- Quote speech only from transcript text (`matches[].text`, or
+  `picsio_get_asset_transcript`), never from `description`, which is an AI summary.
 - Say plainly when results are ambiguous — two plausible collections, a query
   that matched on filename noise — and ask which one they meant.
 
+## Making changes
+
+If the write tool you need isn't listed, write access is off for this user. Say
+so and point to the Pics.io web app. Otherwise:
+
+- Change only what the user asked for, on assets you have identified by id. If
+  the target is unclear, ask first.
+- Use the single-asset tools for one asset and the `bulk` tools for several.
+  Don't loop a single-asset tool to avoid a confirmation.
+- Keywords must already exist. Look up the id with `picsio_list_keywords`, and
+  custom field titles with `picsio_list_custom_fields`.
+- Moving an asset removes it from all its other collections and moves the file in
+  the connected storage. Say so before you do it.
+- When a tool returns `approval_url`, give the user that link and say that
+  nothing has changed yet. Never report the change as done.
+- No tool changes ratings, flags or color labels on existing assets, restores
+  from trash, deletes permanently, or shares. Point to the web app for those.
+
+| Tool | What it does |
+| --- | --- |
+| `picsio_update_asset_text` | Change the title or description of one asset. |
+| `picsio_add_asset_keywords` | Attach one existing keyword to one asset. New keywords are not created. |
+| `picsio_remove_asset_keywords` | Remove one keyword, and its child keywords, from one asset. |
+| `picsio_update_asset_custom_fields` | Change one custom field on one asset. |
+| `picsio_rename_asset` | Rename one file. The extension stays. |
+| `picsio_move_asset` | Move one asset into one collection. It leaves every other collection. |
+| `picsio_create_collection` | Create one collection. |
+| `picsio_update_collection` | Rename one collection or change its description. |
+| `picsio_upload_asset` | Upload one file from an HTTPS URL, or from base64 up to 1 MB. Needs confirmation when it would start AI processing. |
+| `picsio_trash_assets` | Move 1 to 100 assets to the trash. There is no permanent delete. |
+| `picsio_bulk_set_title` | Set the same title on 1 to 100 assets. |
+| `picsio_bulk_set_description` | Set the same description on 1 to 100 assets. |
+| `picsio_bulk_add_keywords` | Attach one existing keyword to 1 to 100 assets. |
+| `picsio_bulk_remove_keywords` | Remove one keyword, and its child keywords, from 1 to 100 assets. |
+| `picsio_bulk_update_custom_fields` | Change one custom field on 1 to 100 assets. |
+| `picsio_bulk_move_assets` | Move 1 to 100 assets into one collection. |
+
 ## Boundaries
 
-- Read-only. If asked to upload, tag, rate, move, delete or share, say the MCP
-  cannot write and point to the Pics.io web app.
 - Results are scoped to the signed-in user's permissions. "Not found" can mean
   "not visible to you" — phrase it that way when it matters.
 - Preview URLs come from the tool. Never construct one by hand.

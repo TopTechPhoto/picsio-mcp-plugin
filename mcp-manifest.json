@@ -1,59 +1,131 @@
 {
     "name": "picsio",
-    "version": "0.1.0",
-    "instructions": "Read-only access to Pics.io digital assets. Use picsio_search_assets to find assets, picsio_get_asset for full metadata, and picsio_get_asset_preview for a safe preview URL.",
+    "version": "1.1.0",
+    "instructions": "Access to Pics.io digital assets. Use picsio_search_assets to find assets, picsio_get_asset for full metadata, picsio_get_asset_transcript for timed transcript segments of video or audio, and picsio_get_asset_preview for a thumbnail link. When the user wants to see, show, view or preview assets, call picsio_show_previews with ids from picsio_search_assets or picsio_get_asset. picsio_search_assets does not display pictures. picsio_search_assets matches text (names, keywords, descriptions, metadata); plain-text queries may also match image content when the library has visual search. Trust the search results: do not open previews or assets one by one to check what they show. If nothing matches, say so and suggest other keywords. picsio_get_metadata_completeness total is the visible library, not the default search total. preview_url is a clickable link to the real library thumbnail. Do not emit a Markdown image. Do not render preview_url with AsyncImage or any other image component. Call picsio_show_previews to show the picture. If preview_url is missing or does not load, say there is no preview. Do not invent, substitute, or describe a different picture. asset_url opens the asset in the app and is not an image. Write tools change one asset or one collection, except trash, bulk, and an upload that would start AI processing. Those return a Pics.io confirmation link that works once for 10 minutes. Each tool is listed only when the token includes every scope that tool requires.",
     "endpoint": "/mcp",
     "auth": {
         "type": "bearer"
     },
     "tools": [
         {
+            "name": "picsio_show_previews",
+            "description": "Display Pics.io assets to the user as a visual preview card in the chat. Call this whenever the user wants to see, show, view, preview or browse assets (e.g. \"show them\", \"what do they look like\"), including follow-ups about assets found earlier. Input: asset ids from picsio_search_assets or picsio_get_asset (max 24). If you have no ids yet, call picsio_search_assets first, then this tool. Do not render preview_url with AsyncImage or any other image component. Call picsio_show_previews to show the picture. If the client shows no card, give the preview links from the result as clickable links.",
+            "inputSchema": {
+                "type": "object",
+                "properties": {
+                    "asset_ids": {
+                        "type": "array",
+                        "items": {
+                            "type": "string"
+                        },
+                        "minItems": 1,
+                        "maxItems": 24,
+                        "description": "Asset ids to show, at most 24."
+                    }
+                },
+                "required": [
+                    "asset_ids"
+                ],
+                "additionalProperties": false
+            },
+            "annotations": {
+                "title": "Show Pics.io previews",
+                "readOnlyHint": true,
+                "destructiveHint": false,
+                "openWorldHint": true
+            },
+            "_meta": {
+                "ui": {
+                    "resourceUri": "ui://picsio/asset-preview-v1.html"
+                },
+                "openai/outputTemplate": "ui://picsio/asset-preview-v1.html",
+                "openai/toolInvocation/invoking": "Loading previews…",
+                "openai/toolInvocation/invoked": "Previews ready"
+            }
+        },
+        {
+            "name": "picsio_refresh_preview_urls",
+            "description": "Internal: used by the preview widget to refresh expired links; do not call directly.",
+            "inputSchema": {
+                "type": "object",
+                "properties": {
+                    "asset_ids": {
+                        "type": "array",
+                        "items": {
+                            "type": "string"
+                        },
+                        "minItems": 1,
+                        "maxItems": 24,
+                        "description": "Asset ids to refresh, at most 24."
+                    }
+                },
+                "required": [
+                    "asset_ids"
+                ],
+                "additionalProperties": false
+            },
+            "annotations": {
+                "title": "Refresh Pics.io preview links",
+                "readOnlyHint": true,
+                "destructiveHint": false,
+                "openWorldHint": true
+            },
+            "_meta": {
+                "ui": {
+                    "visibility": [
+                        "app"
+                    ]
+                },
+                "openai/widgetAccessible": true
+            }
+        },
+        {
             "name": "picsio_search_collections",
-            "description": "List or search Pics.io collections by name/path and description. Use this as a discovery step before asset search: find relevant collections, then call picsio_search_assets with collection_ids. Blank query lists direct children of parent_id, or top-level collections when parent_id is omitted. Returns id, name, description, path, has_child, and archived.",
+            "description": "List or search Pics.io collections by name/path and description. Use this as a discovery step before asset search: find relevant collections, then call picsio_search_assets with collection_ids. Blank query lists direct children of parent_id, or top-level collections when parent_id is omitted. Returns id, name, description, path, has_child, archived, direct_asset_count, and recursive_asset_count. direct_asset_count is assets assigned to that collection. recursive_asset_count includes descendants. Both exclude trashed and archived assets and assets the caller cannot search. A branch is empty when recursive_asset_count is 0.",
             "inputSchema": {
                 "type": "object",
                 "properties": {
                     "query": {
-                        "description": "Search collections by name/path and description. Blank or omitted lists children of parent_id, or top-level collections if parent_id is also omitted. Ignored when empty, \".\", or \"..\" after trim.",
-                        "type": "string"
+                        "type": "string",
+                        "description": "Search collections by name/path and description. Blank or omitted lists children of parent_id, or top-level collections if parent_id is also omitted. Ignored when empty, \".\", or \"..\" after trim."
                     },
                     "parent_id": {
-                        "description": "When query is blank, list direct children of this collection. Must be a 24-character hex collection id. Omitted or empty lists top-level collections. Ignored when query is present.",
-                        "type": "string"
+                        "type": "string",
+                        "description": "When query is blank, list direct children of this collection. Must be a 24-character hex collection id. Omitted or empty lists top-level collections. Ignored when query is present."
                     },
                     "include_archived": {
-                        "description": "Include archived collections in the results. Default false.",
-                        "type": "boolean"
+                        "type": "boolean",
+                        "description": "Include archived collections in the results. Default false."
                     },
                     "limit": {
-                        "description": "Max results to return (1-100).",
-                        "type": "integer"
+                        "type": "integer",
+                        "description": "Max results to return (1-100)."
                     },
                     "offset": {
-                        "description": "Number of results to skip for pagination.",
-                        "type": "integer"
+                        "type": "integer",
+                        "description": "Number of results to skip for pagination."
                     }
                 },
                 "additionalProperties": false
             },
             "annotations": {
+                "title": "Search Pics.io collections",
                 "readOnlyHint": true,
-                "openWorldHint": true,
-                "title": "Search Pics.io collections"
+                "destructiveHint": false,
+                "openWorldHint": true
             }
         },
         {
             "name": "picsio_search_assets",
-            "description": "Search Pics.io assets with a rich set of filters (text, type, keywords/faces/people, flag/rating/color, file size, date ranges, collections) and sorting. Returns matching assets with id, name, file type, collections and a preview URL. For a topic, campaign, client, or event, call picsio_search_collections first, then pass matching collection ids here as collection_ids.",
+            "description": "Search Pics.io assets with a rich set of filters (text, type, keywords/faces/people, flag/rating/color, file size, date ranges, collections) and sorting. Returns ids, names, types, descriptions and collections. It does not display anything: if the user asked to see or show the assets, pass the returned ids to picsio_show_previews instead of listing preview links. Do not render preview_url with AsyncImage or any other image component. Call picsio_show_previews to show the picture. For text queries, each asset also gets matches: transcript segments that contain the query, with verbatim text, start_ms/end_ms, speaker, context and a deep_link to that moment in the video. Quote only from matches[].text, never from description, which is an AI summary. Results are paged and responses are capped: while has_more is true, pass next_cursor back as cursor (with the same other parameters) to get the next page. Prefer next_cursor over next_offset, which is null when a page was truncated. For a topic, campaign, client, or event, call picsio_search_collections first, then pass matching collection ids here as collection_ids. By default it returns only active library assets: archived assets and assets that are only in inboxes are excluded. Set include_archived to add archived assets, inbox_id to search one inbox, trashed to search the trash. total is the number of matches for these filters, not the library size.",
             "inputSchema": {
                 "type": "object",
                 "properties": {
                     "query": {
-                        "description": "Free text query. Searches name, keywords, description and metadata by default.",
-                        "type": "string"
+                        "type": "string",
+                        "description": "Free text query. Searches name, keywords, description and metadata by default."
                     },
                     "search_in": {
-                        "description": "Restrict the free-text query to these fields. Default: all fields.",
                         "type": "array",
                         "items": {
                             "type": "string",
@@ -68,33 +140,33 @@
                                 "meta",
                                 "content"
                             ]
-                        }
+                        },
+                        "description": "Restrict the free-text query to these fields. Default: all fields."
                     },
                     "collection_ids": {
-                        "description": "Restrict to these collection ids (searches sub-collections too unless recursive=false).",
                         "type": "array",
                         "items": {
                             "type": "string"
-                        }
+                        },
+                        "description": "Restrict to these collection ids (searches sub-collections too unless recursive=false)."
                     },
                     "collection_id": {
-                        "description": "Single collection id (alias of collection_ids).",
-                        "type": "string"
+                        "type": "string",
+                        "description": "Single collection id (alias of collection_ids)."
                     },
                     "recursive": {
-                        "description": "Search sub-collections of the given collection(s). Default true.",
-                        "type": "boolean"
+                        "type": "boolean",
+                        "description": "Search sub-collections of the given collection(s). Default true."
                     },
                     "lightboard_id": {
-                        "description": "Restrict to a lightboard id.",
-                        "type": "string"
+                        "type": "string",
+                        "description": "Restrict to a lightboard id."
                     },
                     "inbox_id": {
-                        "description": "Restrict to an inbox id.",
-                        "type": "string"
+                        "type": "string",
+                        "description": "Restrict to an inbox id."
                     },
                     "type": {
-                        "description": "Asset type bucket.",
                         "type": "string",
                         "enum": [
                             "images",
@@ -109,111 +181,113 @@
                             "office",
                             "3d",
                             "externalLink"
-                        ]
+                        ],
+                        "description": "Asset type bucket."
                     },
                     "mime_type": {
-                        "description": "Filter by mime type substring, e.g. \"image/jpeg\" or \"pdf\".",
-                        "type": "string"
+                        "type": "string",
+                        "description": "Filter by mime type substring, e.g. \"image/jpeg\" or \"pdf\"."
                     },
                     "file_extension": {
-                        "description": "Filter by file extension, e.g. \"jpg\".",
-                        "type": "string"
+                        "type": "string",
+                        "description": "Filter by file extension, e.g. \"jpg\"."
                     },
                     "file_name": {
-                        "description": "Match assets whose file name contains this text.",
-                        "type": "string"
+                        "type": "string",
+                        "description": "Match assets whose file name contains this text."
                     },
                     "title": {
-                        "description": "Match assets whose title contains this text.",
-                        "type": "string"
+                        "type": "string",
+                        "description": "Match assets whose title contains this text."
                     },
                     "description": {
-                        "description": "Match assets whose description contains this text.",
-                        "type": "string"
+                        "type": "string",
+                        "description": "Match assets whose description contains this text."
                     },
                     "content": {
-                        "description": "Match assets whose extracted content (OCR / document text) contains this text.",
-                        "type": "string"
+                        "type": "string",
+                        "description": "Match assets whose extracted content (OCR / document text) contains this text."
                     },
                     "keywords": {
-                        "description": "Keyword ids to filter by.",
                         "type": "array",
                         "items": {
                             "type": "string"
-                        }
+                        },
+                        "description": "Keyword ids to filter by."
                     },
                     "keywords_match": {
-                        "description": "How to match keywords. Default oneOf.",
                         "type": "string",
                         "enum": [
                             "oneOf",
                             "allOf",
                             "noneOf"
-                        ]
+                        ],
+                        "description": "How to match keywords. Default oneOf."
                     },
                     "faces": {
-                        "description": "Face / person ids to filter by.",
                         "type": "array",
                         "items": {
                             "type": "string"
-                        }
+                        },
+                        "description": "Face / person ids to filter by."
                     },
                     "faces_match": {
-                        "description": "How to match faces. Default oneOf.",
                         "type": "string",
                         "enum": [
                             "oneOf",
                             "allOf",
                             "noneOf"
-                        ]
+                        ],
+                        "description": "How to match faces. Default oneOf."
                     },
                     "assignees": {
-                        "description": "Assigned user ids to filter by.",
                         "type": "array",
                         "items": {
                             "type": "string"
-                        }
+                        },
+                        "description": "Assigned user ids to filter by."
                     },
                     "assignees_match": {
-                        "description": "How to match assignees. Default oneOf.",
                         "type": "string",
                         "enum": [
                             "oneOf",
                             "allOf",
                             "noneOf"
-                        ]
+                        ],
+                        "description": "How to match assignees. Default oneOf."
                     },
                     "created_by": {
-                        "description": "Filter by the user ids who uploaded the assets.",
                         "type": "array",
                         "items": {
                             "type": "string"
-                        }
+                        },
+                        "description": "Filter by the user ids who uploaded the assets."
                     },
                     "flag": {
-                        "description": "Filter by flag status.",
                         "type": "string",
                         "enum": [
                             "flagged",
                             "unflagged",
                             "rejected"
-                        ]
+                        ],
+                        "description": "Filter by flag status."
                     },
                     "rating": {
-                        "description": "Star rating (1-5).",
-                        "type": "integer"
+                        "type": "integer",
+                        "minimum": 1,
+                        "maximum": 5,
+                        "description": "Star rating (1-5)."
                     },
                     "rating_operator": {
-                        "description": "How to compare rating. Default equals.",
                         "type": "string",
                         "enum": [
                             "equals",
                             "gt",
                             "lt"
-                        ]
+                        ],
+                        "description": "How to compare rating. Default equals."
                     },
                     "color": {
-                        "description": "Filter by color label(s).",
                         "type": "array",
                         "items": {
                             "type": "string",
@@ -227,42 +301,42 @@
                                 "purple",
                                 "nocolor"
                             ]
-                        }
+                        },
+                        "description": "Filter by color label(s)."
                     },
                     "file_size_min": {
-                        "description": "Minimum file size in bytes.",
-                        "type": "integer"
+                        "type": "integer",
+                        "description": "Minimum file size in bytes."
                     },
                     "file_size_max": {
-                        "description": "Maximum file size in bytes.",
-                        "type": "integer"
+                        "type": "integer",
+                        "description": "Maximum file size in bytes."
                     },
                     "created_after": {
-                        "description": "Only assets uploaded on/after this date (ISO 8601, e.g. \"2024-01-01\").",
-                        "type": "string"
+                        "type": "string",
+                        "description": "Only assets uploaded on/after this date (ISO 8601, e.g. \"2024-01-01\")."
                     },
                     "created_before": {
-                        "description": "Only assets uploaded on/before this date (ISO 8601).",
-                        "type": "string"
+                        "type": "string",
+                        "description": "Only assets uploaded on/before this date (ISO 8601)."
                     },
                     "updated_after": {
-                        "description": "Only assets modified on/after this date (ISO 8601).",
-                        "type": "string"
+                        "type": "string",
+                        "description": "Only assets modified on/after this date (ISO 8601)."
                     },
                     "updated_before": {
-                        "description": "Only assets modified on/before this date (ISO 8601).",
-                        "type": "string"
+                        "type": "string",
+                        "description": "Only assets modified on/before this date (ISO 8601)."
                     },
                     "trashed": {
-                        "description": "Search trashed assets instead of active ones.",
-                        "type": "boolean"
+                        "type": "boolean",
+                        "description": "Search trashed assets instead of active ones."
                     },
                     "include_archived": {
-                        "description": "Include archived assets in the results.",
-                        "type": "boolean"
+                        "type": "boolean",
+                        "description": "Include archived assets in the results."
                     },
                     "sort_by": {
-                        "description": "Sort field. \"score\" = relevance, \"uploadTime\"/\"updateTime\" = dates.",
                         "type": "string",
                         "enum": [
                             "score",
@@ -276,75 +350,880 @@
                             "fileType",
                             "creator",
                             "imageResolution"
-                        ]
+                        ],
+                        "description": "Sort field. \"score\" = relevance, \"uploadTime\"/\"updateTime\" = dates."
                     },
                     "sort_order": {
-                        "description": "Sort direction. Default desc.",
                         "type": "string",
                         "enum": [
                             "asc",
                             "desc"
-                        ]
+                        ],
+                        "description": "Sort direction. Default desc."
                     },
                     "limit": {
-                        "description": "Max results to return (1-100).",
-                        "type": "integer"
+                        "type": "integer",
+                        "description": "Max results to return (1-100)."
                     },
                     "offset": {
-                        "description": "Number of results to skip for pagination.",
-                        "type": "integer"
+                        "type": "integer",
+                        "description": "Number of results to skip for pagination. Prefer cursor."
+                    },
+                    "cursor": {
+                        "type": "string",
+                        "description": "next_cursor from the previous page. Overrides offset and limit. Keep the other parameters the same: a cursor from a different search is rejected with INVALID_CURSOR."
+                    },
+                    "include_description": {
+                        "type": "boolean",
+                        "description": "Include the (truncated) AI description on each asset. Default true. Set false to shrink the response."
+                    },
+                    "description_max_chars": {
+                        "type": "integer",
+                        "minimum": 0,
+                        "maximum": 2000,
+                        "description": "Maximum characters of each description. Default 300. 0 omits the description text."
+                    },
+                    "max_matches_per_asset": {
+                        "type": "integer",
+                        "minimum": 1,
+                        "maximum": 20,
+                        "description": "For text queries that cover transcripts: maximum transcript matches returned per asset. Default 3, max 20. total_matches still counts all matches."
+                    },
+                    "context_segments": {
+                        "type": "integer",
+                        "minimum": 0,
+                        "maximum": 5,
+                        "description": "Transcript segments of context before and after each match. Default 1, max 5."
                     }
                 },
                 "additionalProperties": false
             },
             "annotations": {
+                "title": "Search Pics.io assets",
                 "readOnlyHint": true,
-                "openWorldHint": true,
-                "title": "Search Pics.io assets"
+                "destructiveHint": false,
+                "openWorldHint": true
             }
         },
         {
             "name": "picsio_get_asset",
-            "description": "Retrieve detailed metadata for a single Pics.io asset by its id, including keywords, description, collections, dimensions and a preview URL.",
+            "description": "Retrieve detailed metadata for a single Pics.io asset by its id, including title, keywords, description, collections, dimensions and a preview URL. Fields hidden by the caller role are omitted. To show the asset to the user, call picsio_show_previews. preview_url is a short-lived link to the real library thumbnail: if you mention it, give it as a clickable link, never as a Markdown image. Do not render preview_url with AsyncImage or any other image component. Call picsio_show_previews to show the picture. If preview_url is missing, say there is no preview; do not invent, substitute or describe a different picture. asset_url opens the asset in the app and is not an image. transcript_status says whether a transcript exists (available, processing, not_available, failed); when available, transcript_segment_count is included and the text can be read with picsio_get_asset_transcript. The transcript text is not included here. Custom-field values in meta are included only when the token has no scope list or includes customFields_read or full.",
             "inputSchema": {
                 "type": "object",
                 "properties": {
                     "asset_id": {
-                        "description": "The Pics.io asset id.",
-                        "type": "string"
+                        "type": "string",
+                        "description": "The Pics.io asset id."
                     }
                 },
-                "additionalProperties": false,
                 "required": [
                     "asset_id"
-                ]
+                ],
+                "additionalProperties": false
             },
             "annotations": {
+                "title": "Get Pics.io asset",
                 "readOnlyHint": true,
-                "openWorldHint": true,
-                "title": "Get Pics.io asset"
+                "destructiveHint": false,
+                "openWorldHint": true
+            }
+        },
+        {
+            "name": "picsio_get_asset_transcript",
+            "description": "Read the transcript of a Pics.io video or audio asset as timed, speaker-labelled segments. Text is verbatim. Results are paged: pass next_cursor back as cursor until it is null. Use from_ms and to_ms to read one time range. Errors: TRANSCRIPT_PROCESSING while transcription runs, TRANSCRIPT_NOT_AVAILABLE when there is no transcript. Quote only from segments[].text and cite start_ms; never quote from the asset description, which is an AI summary and not a transcript.",
+            "inputSchema": {
+                "type": "object",
+                "properties": {
+                    "asset_id": {
+                        "type": "string",
+                        "description": "The Pics.io asset id."
+                    },
+                    "from_ms": {
+                        "type": "integer",
+                        "minimum": 0,
+                        "description": "Start of the time window in milliseconds. Segments overlapping the window are returned."
+                    },
+                    "to_ms": {
+                        "type": "integer",
+                        "minimum": 0,
+                        "description": "End of the time window in milliseconds (exclusive). Must be >= from_ms and within the duration."
+                    },
+                    "limit": {
+                        "type": "integer",
+                        "minimum": 1,
+                        "maximum": 1000,
+                        "description": "Maximum segments per page. Default 200, max 1000."
+                    },
+                    "cursor": {
+                        "type": "string",
+                        "description": "next_cursor from the previous page. Keep the same from_ms and to_ms when paging."
+                    }
+                },
+                "required": [
+                    "asset_id"
+                ],
+                "additionalProperties": false
+            },
+            "annotations": {
+                "title": "Get Pics.io asset transcript",
+                "readOnlyHint": true,
+                "destructiveHint": false,
+                "openWorldHint": true
             }
         },
         {
             "name": "picsio_get_asset_preview",
-            "description": "Return a safe preview URL for an asset (images, video thumbnails, PDF). Large files and unsupported formats are rejected with an explanation.",
+            "description": "Return a short-lived preview link for one asset thumbnail (images, video thumbnails, PDF). It returns a link only: you cannot see the picture through this tool. Do not call it for each picsio_search_assets result or to check what assets show. To show assets to the user, call picsio_show_previews. If you mention preview_url, give it as a clickable link, never as a Markdown image. Do not render preview_url with AsyncImage or any other image component. Call picsio_show_previews to show the picture. If there is no preview, say so; do not invent, substitute or describe a different picture. asset_url opens the asset in the app and is not an image. Unsupported formats are rejected with an explanation.",
             "inputSchema": {
                 "type": "object",
                 "properties": {
                     "asset_id": {
-                        "description": "The Pics.io asset id.",
-                        "type": "string"
+                        "type": "string",
+                        "description": "The Pics.io asset id."
                     }
                 },
-                "additionalProperties": false,
                 "required": [
                     "asset_id"
-                ]
+                ],
+                "additionalProperties": false
             },
             "annotations": {
+                "title": "Get Pics.io asset preview",
                 "readOnlyHint": true,
-                "openWorldHint": true,
-                "title": "Get Pics.io asset preview"
+                "destructiveHint": false,
+                "openWorldHint": true
+            }
+        },
+        {
+            "name": "picsio_list_keywords",
+            "description": "List Pics.io keywords. The text content is the GET /keywords JSON body, including query, from, size, sortType, sortOrder, returnFavorites and returnChildren. Pages are ordered by the sort field, then keyword id, so equal counts do not repeat or skip keywords. count includes active and archived assets and excludes trashed assets. count is a stored value and can be stale, so count 0 does not prove a keyword is unused. Small pages without query and not sorted by count are recounted on request. Sorting by count recounts all keywords at most once every 12 hours. returnChildren appends descendants of the keywords on the page, including when query is set. Hierarchy is the path, using → between a keyword and its parent. An empty list is returned when the caller role hides the keywords field.",
+            "inputSchema": {
+                "type": "object",
+                "properties": {
+                    "query": {
+                        "type": "string",
+                        "description": "Text to match against keyword names."
+                    },
+                    "from": {
+                        "type": "integer",
+                        "minimum": 0,
+                        "description": "How many keywords to skip."
+                    },
+                    "size": {
+                        "type": "integer",
+                        "exclusiveMinimum": 0,
+                        "description": "How many keywords to return."
+                    },
+                    "sort_type": {
+                        "type": "string",
+                        "enum": [
+                            "name",
+                            "createdAt",
+                            "count",
+                            "relevance"
+                        ],
+                        "description": "Sort field."
+                    },
+                    "sort_order": {
+                        "type": "string",
+                        "enum": [
+                            "asc",
+                            "desc"
+                        ],
+                        "description": "Sort direction."
+                    },
+                    "return_favorites": {
+                        "type": "boolean",
+                        "description": "Include the caller favorite keywords."
+                    },
+                    "return_children": {
+                        "type": "boolean",
+                        "description": "Include descendant keywords of each returned keyword, including when query is set."
+                    }
+                },
+                "additionalProperties": false
+            },
+            "annotations": {
+                "title": "List Pics.io keywords",
+                "readOnlyHint": true,
+                "destructiveHint": false,
+                "openWorldHint": true
+            }
+        },
+        {
+            "name": "picsio_list_custom_fields",
+            "description": "List the Pics.io custom field schema. Fields hidden by the caller role are omitted.",
+            "inputSchema": {
+                "type": "object",
+                "properties": {},
+                "additionalProperties": false
+            },
+            "annotations": {
+                "title": "List Pics.io custom fields",
+                "readOnlyHint": true,
+                "destructiveHint": false,
+                "openWorldHint": true
+            }
+        },
+        {
+            "name": "picsio_get_metadata_completeness",
+            "description": "Count how complete metadata is for Pics.io assets the caller can see. Counts for fields hidden by the caller role are omitted. Omit collection_id to count the whole visible library; pass it to count one collection and its descendants. Without collection_id, when the caller can see the archive and inboxes (the owner always can), total includes active, archived and inbox assets and excludes trash, so it is usually larger than picsio_search_assets total. It is a metadata quality report, not a search. To answer \"how many assets\", report this total and say that a default search excludes archived assets and assets that are only in inboxes. Do not invent how the total splits.",
+            "inputSchema": {
+                "type": "object",
+                "properties": {
+                    "collection_id": {
+                        "type": "string",
+                        "pattern": "^[0-9a-fA-F]{24}$",
+                        "description": "Optional collection id. Limits the count to that collection and its descendants. Omit it to count the whole visible library."
+                    }
+                },
+                "additionalProperties": false
+            },
+            "annotations": {
+                "title": "Get Pics.io metadata completeness",
+                "readOnlyHint": true,
+                "destructiveHint": false,
+                "openWorldHint": true
+            }
+        },
+        {
+            "name": "picsio_update_asset_text",
+            "description": "Change the title and description of one Pics.io asset. Send either field or both. Surrounding spaces are removed, and a blank value clears that field. This does not rename the file. The token must include assets_write.",
+            "inputSchema": {
+                "type": "object",
+                "properties": {
+                    "asset_id": {
+                        "type": "string",
+                        "pattern": "^[a-fA-F0-9]{24}$",
+                        "description": "The asset to change."
+                    },
+                    "title": {
+                        "type": "string",
+                        "description": "New title. Surrounding spaces are removed. An empty string clears it."
+                    },
+                    "description": {
+                        "type": "string",
+                        "description": "New description. Surrounding spaces are removed. An empty string clears it."
+                    }
+                },
+                "required": [
+                    "asset_id"
+                ],
+                "additionalProperties": false
+            },
+            "annotations": {
+                "title": "Update Pics.io asset text",
+                "readOnlyHint": false,
+                "destructiveHint": false,
+                "openWorldHint": true
+            }
+        },
+        {
+            "name": "picsio_add_asset_keywords",
+            "description": "Attach one existing keyword to one Pics.io asset. Pass a keyword id, name, or path. The API attaches by name, so a name shared by two keywords is rejected and nothing is changed. A keyword that does not exist is rejected, and a new keyword is not created. When the asset already has the keyword, already_attached is true and the keyword is not added again. Existing parent keywords are attached with it. The token must include assets_write and keywords_read.",
+            "inputSchema": {
+                "type": "object",
+                "properties": {
+                    "asset_id": {
+                        "type": "string",
+                        "pattern": "^[a-fA-F0-9]{24}$",
+                        "description": "The asset that receives the keyword."
+                    },
+                    "keyword": {
+                        "type": "string",
+                        "minLength": 1,
+                        "description": "Existing keyword id, name, or path such as →Places→Sunset. A missing keyword is not created."
+                    }
+                },
+                "required": [
+                    "asset_id",
+                    "keyword"
+                ],
+                "additionalProperties": false
+            },
+            "annotations": {
+                "title": "Add Pics.io asset keyword",
+                "readOnlyHint": false,
+                "destructiveHint": false,
+                "openWorldHint": true
+            }
+        },
+        {
+            "name": "picsio_remove_asset_keywords",
+            "description": "Remove one keyword from one Pics.io asset. Pass the keyword id. Descendant keywords that are also on the asset are removed with it. The token must include assets_write.",
+            "inputSchema": {
+                "type": "object",
+                "properties": {
+                    "asset_id": {
+                        "type": "string",
+                        "pattern": "^[a-fA-F0-9]{24}$",
+                        "description": "The asset that loses the keyword."
+                    },
+                    "keyword_id": {
+                        "type": "string",
+                        "pattern": "^[a-fA-F0-9]{24}$",
+                        "description": "Keyword id to detach. Use the id from the keyword list."
+                    }
+                },
+                "required": [
+                    "asset_id",
+                    "keyword_id"
+                ],
+                "additionalProperties": false
+            },
+            "annotations": {
+                "title": "Remove Pics.io asset keyword",
+                "readOnlyHint": false,
+                "destructiveHint": false,
+                "openWorldHint": true
+            }
+        },
+        {
+            "name": "picsio_update_asset_custom_fields",
+            "description": "Change one custom field on one Pics.io asset. Use set for a single value. Surrounding spaces are removed. A blank value removes an input field and is rejected for every other type. A checkbox is true or false, a number is sent as text, and a date is sent as an ISO timestamp. For a field that holds several values, use add or remove with one entry and no comma. Those succeed only when the API reports that the list changed. A field hidden from the caller is rejected. The token must include assets_write and customFields_read.",
+            "inputSchema": {
+                "type": "object",
+                "properties": {
+                    "asset_id": {
+                        "type": "string",
+                        "pattern": "^[a-fA-F0-9]{24}$",
+                        "description": "The asset to change."
+                    },
+                    "field_title": {
+                        "type": "string",
+                        "minLength": 1,
+                        "description": "Custom field title from the field list."
+                    },
+                    "action": {
+                        "type": "string",
+                        "enum": [
+                            "set",
+                            "add",
+                            "remove"
+                        ],
+                        "description": "set replaces one value. add and remove change one entry of a multi-value list. Defaults to set."
+                    },
+                    "value": {
+                        "type": [
+                            "string",
+                            "number",
+                            "boolean",
+                            "null"
+                        ],
+                        "description": "Value to store, add, or remove. An empty string removes an input field. A checkbox is true or false. A list entry is one text value without a comma."
+                    }
+                },
+                "required": [
+                    "asset_id",
+                    "field_title",
+                    "value"
+                ],
+                "additionalProperties": false
+            },
+            "annotations": {
+                "title": "Update Pics.io custom field",
+                "readOnlyHint": false,
+                "destructiveHint": false,
+                "openWorldHint": true
+            }
+        },
+        {
+            "name": "picsio_create_collection",
+            "description": "Create one Pics.io collection. Pass a name and, when it should not sit at the library root, a parent collection id. A parent on a published website is rejected, and nothing is created. When the name is already taken in that place, the existing collection is returned with already_existed true, and nothing is created. This does not move assets. The token must include collections_write.",
+            "inputSchema": {
+                "type": "object",
+                "properties": {
+                    "name": {
+                        "type": "string",
+                        "minLength": 1,
+                        "maxLength": 500,
+                        "description": "Name of the new collection."
+                    },
+                    "parent_id": {
+                        "type": "string",
+                        "pattern": "^[a-fA-F0-9]{24}$",
+                        "description": "Parent collection id. Omit to create under the library root."
+                    }
+                },
+                "required": [
+                    "name"
+                ],
+                "additionalProperties": false
+            },
+            "annotations": {
+                "title": "Create Pics.io collection",
+                "readOnlyHint": false,
+                "destructiveHint": false,
+                "openWorldHint": true
+            }
+        },
+        {
+            "name": "picsio_update_collection",
+            "description": "Rename one Pics.io collection or change its description. Send either field or both. A blank description clears it. A blank name is rejected. A name change is rejected when the collection belongs to a published website or contains one, and nothing is changed. The description can still be changed there. Sending the current name leaves the name as it is. A large collection can finish renaming its files after this call returns. The token must include collections_write and collections_read.",
+            "inputSchema": {
+                "type": "object",
+                "properties": {
+                    "collection_id": {
+                        "type": "string",
+                        "pattern": "^[a-fA-F0-9]{24}$",
+                        "description": "The collection to change."
+                    },
+                    "name": {
+                        "type": "string",
+                        "minLength": 1,
+                        "maxLength": 500,
+                        "description": "New collection name. Surrounding spaces are removed. A blank name is rejected."
+                    },
+                    "description": {
+                        "type": "string",
+                        "description": "New description. Surrounding spaces are removed. An empty string clears it."
+                    }
+                },
+                "required": [
+                    "collection_id"
+                ],
+                "additionalProperties": false
+            },
+            "annotations": {
+                "title": "Update Pics.io collection",
+                "readOnlyHint": false,
+                "destructiveHint": false,
+                "openWorldHint": true
+            }
+        },
+        {
+            "name": "picsio_rename_asset",
+            "description": "Rename one Pics.io asset file. The current extension stays, even when the new name includes a different one. Characters the storage rejects are rejected here, and the name is not rewritten. This does not change the title. A file on a published website is rejected, and nothing is changed. The token must include assets_write.",
+            "inputSchema": {
+                "type": "object",
+                "properties": {
+                    "asset_id": {
+                        "type": "string",
+                        "pattern": "^[a-fA-F0-9]{24}$",
+                        "description": "The asset file to rename."
+                    },
+                    "name": {
+                        "type": "string",
+                        "minLength": 1,
+                        "description": "New file name. The current extension is kept. Surrounding spaces are removed."
+                    }
+                },
+                "required": [
+                    "asset_id",
+                    "name"
+                ],
+                "additionalProperties": false
+            },
+            "annotations": {
+                "title": "Rename Pics.io asset",
+                "readOnlyHint": false,
+                "destructiveHint": false,
+                "openWorldHint": true
+            }
+        },
+        {
+            "name": "picsio_move_asset",
+            "description": "Move one Pics.io asset into one collection. The asset leaves every other collection, and its file is moved in the connected storage. One asset is moved immediately, with no background job. A move is rejected when the asset or the destination belongs to a published website, and nothing is changed. The token must include assets_write, assets_read, and collections_read.",
+            "inputSchema": {
+                "type": "object",
+                "properties": {
+                    "asset_id": {
+                        "type": "string",
+                        "pattern": "^[a-fA-F0-9]{24}$",
+                        "description": "The asset to move."
+                    },
+                    "collection_id": {
+                        "type": "string",
+                        "pattern": "^[a-fA-F0-9]{24}$",
+                        "description": "The collection that should be the asset's only collection."
+                    }
+                },
+                "required": [
+                    "asset_id",
+                    "collection_id"
+                ],
+                "additionalProperties": false
+            },
+            "annotations": {
+                "title": "Move Pics.io asset",
+                "readOnlyHint": false,
+                "destructiveHint": false,
+                "openWorldHint": true
+            }
+        },
+        {
+            "name": "picsio_upload_asset",
+            "description": "Upload one file into Pics.io. Pass an HTTPS URL, or base64 for a file of 1 MB or smaller. The file is stored with the same limits as an upload from the app: asset count, storage space, and blocked extensions. If this upload would start automatic keywording, description, transcription, video analysis, or face recognition, nothing is stored until the same person confirms. The link works once and expires after 10 minutes. The token must include assets_write.",
+            "inputSchema": {
+                "type": "object",
+                "properties": {
+                    "file_name": {
+                        "type": "string",
+                        "minLength": 1,
+                        "maxLength": 200,
+                        "description": "File name, including the extension. Not a folder path."
+                    },
+                    "url": {
+                        "type": "string",
+                        "format": "uri",
+                        "description": "HTTPS URL of the file. Use this for anything that is not a tiny file. A chat attachment can be passed as its download URL."
+                    },
+                    "base64": {
+                        "type": "string",
+                        "maxLength": 1400000,
+                        "description": "Base64 file contents. Only for files of 1 MB or smaller. Larger files must use url."
+                    },
+                    "collection_id": {
+                        "type": "string",
+                        "pattern": "^[a-fA-F0-9]{24}$",
+                        "description": "Collection id. Omit to upload into the library root."
+                    },
+                    "title": {
+                        "type": "string",
+                        "maxLength": 5000,
+                        "description": "Title, when this role requires one."
+                    },
+                    "description": {
+                        "type": "string",
+                        "maxLength": 5000,
+                        "description": "Description, when this role requires one."
+                    },
+                    "keyword_ids": {
+                        "type": "array",
+                        "items": {
+                            "type": "string",
+                            "pattern": "^[a-fA-F0-9]{24}$",
+                            "description": "Keyword id."
+                        },
+                        "maxItems": 50,
+                        "description": "Keyword ids, when this role requires keywords."
+                    },
+                    "flag": {
+                        "type": "string",
+                        "enum": [
+                            "flagged",
+                            "unflagged",
+                            "rejected"
+                        ],
+                        "description": "Flag, when this role requires one."
+                    },
+                    "color": {
+                        "type": "string",
+                        "enum": [
+                            "red",
+                            "yellow",
+                            "green",
+                            "blue",
+                            "purple",
+                            "nocolor"
+                        ],
+                        "description": "Color, when this role requires one."
+                    },
+                    "rating": {
+                        "type": "integer",
+                        "minimum": 1,
+                        "maximum": 5,
+                        "description": "Rating from 1 to 5, when this role requires one."
+                    },
+                    "custom_fields": {
+                        "type": "array",
+                        "items": {
+                            "type": "object",
+                            "properties": {
+                                "title": {
+                                    "type": "string",
+                                    "minLength": 1,
+                                    "maxLength": 200
+                                },
+                                "value": {
+                                    "type": "string",
+                                    "minLength": 1,
+                                    "maxLength": 5000
+                                }
+                            },
+                            "required": [
+                                "title",
+                                "value"
+                            ],
+                            "additionalProperties": false
+                        },
+                        "maxItems": 30,
+                        "description": "Custom field values, when this role requires them."
+                    }
+                },
+                "required": [
+                    "file_name"
+                ],
+                "additionalProperties": false
+            },
+            "annotations": {
+                "title": "Upload a Pics.io file",
+                "readOnlyHint": false,
+                "destructiveHint": false,
+                "openWorldHint": true
+            }
+        },
+        {
+            "name": "picsio_trash_assets",
+            "description": "Ask to move 1 to 100 Pics.io assets to the trash. This is not a permanent delete and it does not restore anything. Nothing is changed until the same person opens the link in the app and confirms. The link works once and expires after 10 minutes. The token must include assets_delete.",
+            "inputSchema": {
+                "type": "object",
+                "properties": {
+                    "asset_ids": {
+                        "type": "array",
+                        "items": {
+                            "type": "string",
+                            "pattern": "^[a-fA-F0-9]{24}$",
+                            "description": "One asset id."
+                        },
+                        "minItems": 1,
+                        "maxItems": 100,
+                        "description": "1 to 100 asset ids."
+                    }
+                },
+                "required": [
+                    "asset_ids"
+                ],
+                "additionalProperties": false
+            },
+            "annotations": {
+                "title": "Trash Pics.io assets",
+                "readOnlyHint": false,
+                "destructiveHint": true,
+                "openWorldHint": true
+            }
+        },
+        {
+            "name": "picsio_bulk_set_title",
+            "description": "Ask to set the same title on 1 to 100 Pics.io assets. A blank title clears it. Nothing is changed until the same person opens the link in the app and confirms. The link works once and expires after 10 minutes. The token must include assets_write.",
+            "inputSchema": {
+                "type": "object",
+                "properties": {
+                    "asset_ids": {
+                        "type": "array",
+                        "items": {
+                            "type": "string",
+                            "pattern": "^[a-fA-F0-9]{24}$",
+                            "description": "One asset id."
+                        },
+                        "minItems": 1,
+                        "maxItems": 100,
+                        "description": "1 to 100 asset ids."
+                    },
+                    "title": {
+                        "type": "string",
+                        "description": "New text. Surrounding spaces are removed. An empty string clears it."
+                    }
+                },
+                "required": [
+                    "asset_ids",
+                    "title"
+                ],
+                "additionalProperties": false
+            },
+            "annotations": {
+                "title": "Set Pics.io asset titles",
+                "readOnlyHint": false,
+                "destructiveHint": true,
+                "openWorldHint": true
+            }
+        },
+        {
+            "name": "picsio_bulk_set_description",
+            "description": "Ask to set the same description on 1 to 100 Pics.io assets. A blank description clears it. Nothing is changed until the same person opens the link in the app and confirms. The link works once and expires after 10 minutes. The token must include assets_write.",
+            "inputSchema": {
+                "type": "object",
+                "properties": {
+                    "asset_ids": {
+                        "type": "array",
+                        "items": {
+                            "type": "string",
+                            "pattern": "^[a-fA-F0-9]{24}$",
+                            "description": "One asset id."
+                        },
+                        "minItems": 1,
+                        "maxItems": 100,
+                        "description": "1 to 100 asset ids."
+                    },
+                    "description": {
+                        "type": "string",
+                        "description": "New text. Surrounding spaces are removed. An empty string clears it."
+                    }
+                },
+                "required": [
+                    "asset_ids",
+                    "description"
+                ],
+                "additionalProperties": false
+            },
+            "annotations": {
+                "title": "Set Pics.io asset descriptions",
+                "readOnlyHint": false,
+                "destructiveHint": true,
+                "openWorldHint": true
+            }
+        },
+        {
+            "name": "picsio_bulk_add_keywords",
+            "description": "Ask to attach one existing keyword to 1 to 100 Pics.io assets. A missing keyword is not created. Nothing is changed until the same person opens the link in the app and confirms. The link works once and expires after 10 minutes. The token must include assets_write and keywords_read.",
+            "inputSchema": {
+                "type": "object",
+                "properties": {
+                    "asset_ids": {
+                        "type": "array",
+                        "items": {
+                            "type": "string",
+                            "pattern": "^[a-fA-F0-9]{24}$",
+                            "description": "One asset id."
+                        },
+                        "minItems": 1,
+                        "maxItems": 100,
+                        "description": "1 to 100 asset ids."
+                    },
+                    "keyword": {
+                        "type": "string",
+                        "minLength": 1,
+                        "description": "Existing keyword id, name, or path such as →Places→Sunset."
+                    }
+                },
+                "required": [
+                    "asset_ids",
+                    "keyword"
+                ],
+                "additionalProperties": false
+            },
+            "annotations": {
+                "title": "Add a Pics.io keyword",
+                "readOnlyHint": false,
+                "destructiveHint": true,
+                "openWorldHint": true
+            }
+        },
+        {
+            "name": "picsio_bulk_remove_keywords",
+            "description": "Ask to remove one keyword, and any child keywords already on those assets, from 1 to 100 Pics.io assets. The confirmation page names the keyword and those children. Nothing is changed until the same person opens the link in the app and confirms. The link works once and expires after 10 minutes. The token must include assets_write.",
+            "inputSchema": {
+                "type": "object",
+                "properties": {
+                    "asset_ids": {
+                        "type": "array",
+                        "items": {
+                            "type": "string",
+                            "pattern": "^[a-fA-F0-9]{24}$",
+                            "description": "One asset id."
+                        },
+                        "minItems": 1,
+                        "maxItems": 100,
+                        "description": "1 to 100 asset ids."
+                    },
+                    "keyword_id": {
+                        "type": "string",
+                        "pattern": "^[a-fA-F0-9]{24}$",
+                        "description": "Keyword id to detach."
+                    }
+                },
+                "required": [
+                    "asset_ids",
+                    "keyword_id"
+                ],
+                "additionalProperties": false
+            },
+            "annotations": {
+                "title": "Remove a Pics.io keyword",
+                "readOnlyHint": false,
+                "destructiveHint": true,
+                "openWorldHint": true
+            }
+        },
+        {
+            "name": "picsio_bulk_update_custom_fields",
+            "description": "Ask to change one custom field on 1 to 100 Pics.io assets. Use set for a single value, and add or remove for one list entry. Nothing is changed until the same person opens the link in the app and confirms. The link works once and expires after 10 minutes. The token must include assets_write and customFields_read.",
+            "inputSchema": {
+                "type": "object",
+                "properties": {
+                    "asset_ids": {
+                        "type": "array",
+                        "items": {
+                            "type": "string",
+                            "pattern": "^[a-fA-F0-9]{24}$",
+                            "description": "One asset id."
+                        },
+                        "minItems": 1,
+                        "maxItems": 100,
+                        "description": "1 to 100 asset ids."
+                    },
+                    "field_title": {
+                        "type": "string",
+                        "minLength": 1,
+                        "description": "Custom field title from the field list."
+                    },
+                    "action": {
+                        "type": "string",
+                        "enum": [
+                            "set",
+                            "add",
+                            "remove"
+                        ],
+                        "description": "set replaces one value. add and remove change one list entry. Defaults to set."
+                    },
+                    "value": {
+                        "type": [
+                            "string",
+                            "number",
+                            "boolean",
+                            "null"
+                        ],
+                        "description": "Value to store, add, or remove."
+                    }
+                },
+                "required": [
+                    "asset_ids",
+                    "field_title",
+                    "value"
+                ],
+                "additionalProperties": false
+            },
+            "annotations": {
+                "title": "Update a Pics.io custom field",
+                "readOnlyHint": false,
+                "destructiveHint": true,
+                "openWorldHint": true
+            }
+        },
+        {
+            "name": "picsio_bulk_move_assets",
+            "description": "Ask to move 1 to 100 Pics.io assets into one collection. Each asset leaves its other collections, and its file is moved in the connected storage. A published website blocks the destination, and an asset that belongs to a published website is left in place. Nothing is changed until the same person opens the link in the app and confirms. The link works once and expires after 10 minutes. The token must include assets_write, assets_read, and collections_read.",
+            "inputSchema": {
+                "type": "object",
+                "properties": {
+                    "asset_ids": {
+                        "type": "array",
+                        "items": {
+                            "type": "string",
+                            "pattern": "^[a-fA-F0-9]{24}$",
+                            "description": "One asset id."
+                        },
+                        "minItems": 1,
+                        "maxItems": 100,
+                        "description": "1 to 100 asset ids."
+                    },
+                    "collection_id": {
+                        "type": "string",
+                        "pattern": "^[a-fA-F0-9]{24}$",
+                        "description": "The collection that should be the only collection for these assets."
+                    }
+                },
+                "required": [
+                    "asset_ids",
+                    "collection_id"
+                ],
+                "additionalProperties": false
+            },
+            "annotations": {
+                "title": "Move Pics.io assets",
+                "readOnlyHint": false,
+                "destructiveHint": true,
+                "openWorldHint": true
             }
         }
     ]

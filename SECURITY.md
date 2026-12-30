@@ -20,13 +20,18 @@ the Pics.io security process.
   authorization server. Discovery lives at
   `https://mcp.pics.io/.well-known/oauth-protected-resource`. The plugin never
   handles a password and, on the OAuth path, never stores a long-lived secret.
-- **Scopes.** Read-only: `assets_read`, `collections_read`, `keywords_read`,
-  `customFields_read`. There is no write path in the tool surface.
+- **Scopes.** Read by default: `assets_read`, `collections_read`,
+  `keywords_read`, `customFields_read`. Optional write scopes: `assets_write`,
+  `collections_write`, `assets_delete`. They are granted only when the team has
+  MCP Write turned on and the user checks them on the consent screen.
+- **Confirmation.** Trash, bulk changes, and uploads that would start AI
+  processing return a one-time link. Nothing changes until the same user confirms
+  in Pics.io within 10 minutes. No tool deletes permanently.
 - **Authorization boundary.** Every result is scoped to the signed-in user's
   own Pics.io permissions. The plugin cannot widen access a user doesn't have.
 - **No hooks, no bundled executables.** Nothing in this repository runs on a
-  user's machine as part of the installed plugin. `scripts/` holds maintenance
-  tooling for this repository only.
+  user's machine as part of the installed plugin. Repository checks run in
+  GitHub Actions.
 - **No telemetry.** No analytics, usage pings or crash reporting.
 - **Network destinations.** `mcp.pics.io` for tool calls; `help.pics.io` for
   public documentation pages read by the `picsio-help-docs` skill. Nothing
