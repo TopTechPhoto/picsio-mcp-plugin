@@ -1,4 +1,4 @@
-<img src="./assets/logo.png" alt="Pics.io" width="72" align="right">
+<img src="./.claude-plugin/icon.png" alt="Pics.io" width="72" align="right">
 
 # Pics.io plugin
 
@@ -75,7 +75,7 @@ Your assistant lists a write tool only when your sign-in includes the scopes it
 needs. `picsio_refresh_preview_urls` also exists, for the preview card's own use.
 Read tools are annotated `readOnlyHint: true`, and the confirmed ones
 `destructiveHint: true`. The input schemas the server advertises are mirrored in
-[`mcp-manifest.json`](./mcp-manifest.json).
+[`mcp-manifest.json`](https://github.com/TopTechPhoto/picsio-mcp-plugin/blob/master/mcp-manifest.json).
 
 ### Skills — installed alongside the tools
 
@@ -162,36 +162,11 @@ Write access needs three things: a current Micro, Small or Enterprise plan (or a
 active trial), MCP Write turned on for the team, and the write boxes checked on
 the Pics.io consent screen. Those boxes start unchecked.
 
-Results are always scoped to what your own
-Pics.io account can see, so the plugin can never surface an asset you wouldn't
-find in the web app.
+Results are always scoped to what your own Pics.io account can see, so the plugin
+can never surface an asset you wouldn't find in the web app.
 
-<details>
-<summary>Static token fallback for clients without OAuth support</summary>
-
-Some older MCP clients can't run the OAuth flow. Those can send a Personal API
-token (**My Account → API → Personal token** in Pics.io) as a bearer header via
-[`mcp-remote`](https://www.npmjs.com/package/mcp-remote):
-
-```json
-{
-  "mcpServers": {
-    "picsio": {
-      "command": "npx",
-      "args": [
-        "-y", "mcp-remote", "https://mcp.pics.io/mcp",
-        "--header", "Authorization:${AUTH_HEADER}"
-      ],
-      "env": { "AUTH_HEADER": "Bearer <your-personal-api-token>" }
-    }
-  }
-}
-```
-
-Note the missing space after `Authorization:` — that's an `mcp-remote` quirk, not
-a typo. Contact [admin@toptechphoto.com](mailto:admin@toptechphoto.com) if you need this path.
-
-</details>
+Some older MCP clients can't run the OAuth flow. If yours is one of them, contact
+[admin@toptechphoto.com](mailto:admin@toptechphoto.com).
 
 ## Try it
 
@@ -221,48 +196,7 @@ Worth stating plainly, because an assistant plugin runs with your data:
   write scopes. Trash, bulk changes, and uploads that start AI processing also
   wait for your confirmation in Pics.io. Nothing here deletes permanently,
   shares, or changes ratings and flags on existing assets.
-- **No bundled code.** The plugin ships text, JSON, YAML and images only.
-  Repository checks run in GitHub Actions.
-
-## Repository layout
-
-| Path | What it is |
-| --- | --- |
-| `plugin.json` | Portable [Agent Plugins](https://agent-plugins.org) manifest — Codex reads this first |
-| `mcp.json` | Portable MCP declaration used by OpenAI package ingestion; authentication is managed by the existing app connection |
-| `.mcp.json` | Codex compatibility MCP declaration referenced by `.codex-plugin/plugin.json` |
-| `.claude-plugin/plugin.json` | Claude Code plugin manifest |
-| `.claude-plugin/marketplace.json` | Claude Code marketplace catalog |
-| `.codex-plugin/plugin.json` | Legacy Codex manifest, kept as a compatibility fallback |
-| `.agents/plugins/marketplace.json` | Codex marketplace catalog |
-| `.cursor-plugin/plugin.json` | Cursor plugin manifest |
-| `gemini-extension.json` | Gemini CLI extension manifest |
-| `GEMINI.md` | Context file loaded by the Gemini CLI extension |
-| `server.json` | [MCP Registry](https://github.com/modelcontextprotocol/registry) server manifest |
-| `mcp-manifest.json` | Mirror of the tool schemas the live server advertises |
-| `skills/` | Skills installed with the plugin |
-| `commands/` | Claude Code slash commands |
-| `.github/` | Repository checks, release packaging, Help Center index refresh |
-| `assets/` | Brand artwork referenced by the `logo` field and this README |
-| `docs/` | Maintainer notes — one file per directory submission |
-| `LICENSE` / `NOTICE` | Apache-2.0 for this packaging; see `NOTICE` for the service |
-
-## For maintainers
-
-The [validate action](./.github/actions/validate/action.yml) checks manifests,
-skills, commands and tool references on every pull request, and weekly to catch
-the endpoint disappearing. [CONTRIBUTING.md](./CONTRIBUTING.md) shows how to run
-it locally. Read that file before changing a manifest: shared versions,
-descriptions, and MCP settings are duplicated by design, and a manual release
-workflow run can override the root package name and MCP URL for an existing
-OpenAI plugin. The **Refresh Help Center index** workflow rebuilds the bundled
-article index.
-
-For OpenAI/Codex ZIP releases, follow
-[`docs/openai-release.md`](./docs/openai-release.md). It documents new versus
-existing plugin names, both MCP manifests, release-tag versioning, automated
-tag and GitHub release creation, ZIP build, submission steps, and common
-validation failures.
+- **No bundled code.** The plugin ships text, JSON and one image.
 
 ## Links
 

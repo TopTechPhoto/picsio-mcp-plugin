@@ -25,6 +25,56 @@ claude plugin validate .claude-plugin/plugin.json --strict
 It isn't in CI because it needs the `claude` CLI installed and possibly
 authenticated.
 
+## How the Claude directory gets the plugin
+
+The directory follows the `claude-plugin` branch, not `master`. It scans every
+file on the branch it follows and refuses repository tooling, so that branch holds
+only the files a Claude user needs. The **Publish Claude plugin branch** workflow
+updates it on every push to `master`. Don't edit the branch by hand. If the Claude
+plugin starts to ship a new top-level file or folder, add it to the list in that
+workflow.
+
+## Repository layout
+
+| Path | What it is |
+| --- | --- |
+| `plugin.json` | Portable [Agent Plugins](https://agent-plugins.org) manifest — Codex reads this first |
+| `mcp.json` | Portable MCP declaration used by OpenAI package ingestion; authentication is managed by the existing app connection |
+| `.mcp.json` | Codex compatibility MCP declaration referenced by `.codex-plugin/plugin.json` |
+| `.claude-plugin/plugin.json` | Claude Code plugin manifest |
+| `.claude-plugin/marketplace.json` | Claude Code marketplace catalog |
+| `.codex-plugin/plugin.json` | Legacy Codex manifest, kept as a compatibility fallback |
+| `.agents/plugins/marketplace.json` | Codex marketplace catalog |
+| `.cursor-plugin/plugin.json` | Cursor plugin manifest |
+| `gemini-extension.json` | Gemini CLI extension manifest |
+| `GEMINI.md` | Context file loaded by the Gemini CLI extension |
+| `server.json` | [MCP Registry](https://github.com/modelcontextprotocol/registry) server manifest |
+| `mcp-manifest.json` | Mirror of the tool schemas the live server advertises |
+| `skills/` | Skills installed with the plugin |
+| `commands/` | Claude Code slash commands |
+| `.github/` | Repository checks, release packaging, Help Center index refresh |
+| `assets/` | Brand artwork referenced by the `logo` field and this README |
+| `.github/workflows/publish-claude-plugin.yml` | Copies the Claude plugin files to the `claude-plugin` branch |
+| `docs/` | Maintainer notes — one file per directory submission |
+| `LICENSE` / `NOTICE` | Apache-2.0 for this packaging; see `NOTICE` for the service |
+
+## Automation
+
+The [validate action](./.github/actions/validate/action.yml) checks manifests,
+skills, commands and tool references on every pull request, and weekly to catch
+the endpoint disappearing. [Setup](#setup) shows how to run it
+locally. Shared versions,
+descriptions, and MCP settings are duplicated by design, and a manual release
+workflow run can override the root package name and MCP URL for an existing
+OpenAI plugin. The **Refresh Help Center index** workflow rebuilds the bundled
+article index.
+
+For OpenAI/Codex ZIP releases, follow
+[`docs/openai-release.md`](./docs/openai-release.md). It documents new versus
+existing plugin names, both MCP manifests, release-tag versioning, automated
+tag and GitHub release creation, ZIP build, submission steps, and common
+validation failures.
+
 ## The duplication rule
 
 `version`, `description` and the MCP URL appear in several manifests. They must
@@ -98,7 +148,7 @@ follow from it, and the validator enforces the first and last:
 3. **Nothing dormant.** Installing from a git source clones the entire repo to
    the user's disk, so everything in it is reviewed. Don't add code that reads
    credentials, environment variables or files outside the project.
-4. **No scripts or programs.** The directory accepts only Markdown, text, JSON,
+4. **No scripts or programs in the plugin.** The directory accepts only Markdown, text, JSON,
    YAML and common image files from organizations that aren't Verified. Put
    repository tooling in workflow YAML under `.github/`.
 

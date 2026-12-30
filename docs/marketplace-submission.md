@@ -131,7 +131,7 @@ claude plugin validate .claude-plugin/plugin.json     # plugin manifest
 Both pass under `--strict` as of v1.1.0. The command runs only some of the
 directory's checks. To run all of them before merging, start a new plugin
 submission in the [developer portal](https://claude.ai/directory/manage) with this
-repository and your branch, and select **Validate**. Nothing is submitted until
+repository and the `claude-plugin` branch, and select **Validate**. Nothing is submitted until
 you choose to. The Claude manifest uses `icon`, not `logo`. It isn't
 wired into our CI because the check needs the `claude` CLI installed and
 possibly authenticated; run it by hand before submitting.
