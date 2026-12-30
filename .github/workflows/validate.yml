@@ -22,7 +22,11 @@ jobs:
         with:
           node-version: '26'
       - name: Validate manifests, skills and commands
-        run: node scripts/validate.mjs
+        uses: ./.github/actions/validate
+      - name: Check the source package name and MCP URL
+        run: |
+          jq -e '.name == "picsio"' plugin.json
+          jq -e '.mcpServers.picsio.url == "https://mcp.pics.io/mcp"' .mcp.json
 
   endpoint:
     name: MCP endpoint reachable

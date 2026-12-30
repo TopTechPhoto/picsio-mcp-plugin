@@ -45,7 +45,8 @@ Search API. Canonical schema: [`mcp-manifest.json`](../../../mcp-manifest.json).
 | `assignees_match` | enum | `oneOf` (default), `allOf`, `noneOf`. |
 | `created_by` | string[] | Uploader user **ids**. |
 
-These take ids, never display names. With only a name in hand, use `query` —
+These take ids, never display names. `picsio_list_keywords` finds keyword ids.
+For the others, with only a name in hand, use `query` —
 free text already searches keywords and faces — or narrow by collection.
 
 ## Review state
@@ -84,10 +85,20 @@ archived material, and say that you did.
 | `sort_by` | `score` (relevance), `alphabetical`, `uploadTime`, `updateTime`, `rating`, `color`, `fileSize`, `createTime`, `fileType`, `creator`, `imageResolution`. |
 | `sort_order` | `asc` / `desc`. Default `desc`. |
 | `limit` | 1–100. |
-| `offset` | Results to skip. Page with `offset += limit`. |
+| `cursor` | `next_cursor` from the previous page. Keep the other parameters the same. Preferred for paging. |
+| `offset` | Results to skip. Not usable when a page was truncated. |
 
 `sort_by: "score"` is the right default for a text query; `uploadTime` for
 "newest"; `rating` for "best".
+
+## Response size and transcript matches
+
+| Parameter | Notes |
+| --- | --- |
+| `include_description` | Include the AI description. Default `true`. |
+| `description_max_chars` | 0–2000. Default 300. |
+| `max_matches_per_asset` | Transcript matches returned per asset, 1–20. Default 3. |
+| `context_segments` | Transcript segments before and after each match, 0–5. Default 1. |
 
 ## `picsio_search_collections`
 
@@ -96,7 +107,7 @@ archived material, and say that you did.
 | `query` | Matches collection name, path and description. |
 | `parent_id` | With a blank `query`, lists direct children. Must be a 24-character hex id. Omit to list top-level collections. Ignored when `query` is set. |
 | `include_archived` | Default `false`. |
-| `limit` / `offset` | Same paging as assets. |
+| `limit` / `offset` | Paging. This tool has no `cursor`. |
 
 Walk the tree by calling with no arguments (top level), then re-calling with
 `parent_id` set to the id you want to open.

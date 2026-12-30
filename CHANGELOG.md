@@ -6,6 +6,33 @@ All notable changes to this plugin are documented here. The format follows
 
 ## [Unreleased]
 
+## [1.1.0] — 2026-12-30
+
+### Added
+
+- The server's current tools: transcripts, visual previews, keyword and custom
+  field lists, metadata completeness, and optional write tools for assets,
+  keywords, custom fields and collections. `mcp-manifest.json` now mirrors all 26.
+- Guidance for making changes safely in the `picsio-asset-search` skill.
+- Icon, privacy, terms, support and documentation links in the Claude manifest.
+- Validator checks for accepted file types, plain front matter, and tools missing
+  from the README.
+
+### Changed
+
+- Descriptions no longer say the plugin is read-only.
+- The validator moved from a script into a GitHub action, and the Help Center
+  index refresh into a workflow, because the Claude directory refuses script
+  files.
+
+### Fixed
+
+- Quoted the `argument-hint` values in both commands.
+
+### Removed
+
+- The unused SVG wordmark.
+
 ## [0.1.0] — 2026-09-15
 
 First public release.
@@ -32,5 +59,5 @@ First public release.
   `scripts/update-help-index.sh`, both wired into CI alongside an MCP endpoint
   liveness probe.
 
-[Unreleased]: https://github.com/TopTechPhoto/picsio-mcp-plugin/compare/v0.1.0...HEAD
+[Unreleased]: https://github.com/TopTechPhoto/picsio-mcp-plugin/compare/1.0.7...HEAD
 [0.1.0]: https://github.com/TopTechPhoto/picsio-mcp-plugin/releases/tag/v0.1.0

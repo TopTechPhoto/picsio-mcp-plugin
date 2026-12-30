@@ -1,6 +1,6 @@
 ---
 description: Answer a Pics.io how-to question from the official Help Center
-argument-hint: [question, e.g. "how do I set up AI keywording"]
+argument-hint: "[question, such as how do I set up AI keywording]"
 ---
 
 Answer this question about how Pics.io works: **$ARGUMENTS**

@@ -1,6 +1,6 @@
 ---
 name: picsio-help-docs
-description: Answer questions about how Pics.io itself works by reading the official Help Center at help.pics.io. Use for questions about Pics.io features, setup and settings — keywording and AI tagging, collections and lightboards, smart collections and saved searches, custom fields and metadata, version control, comments and approvals, websites and shared collections, inboxes, facial recognition, storage and sync with Google Drive / S3 / Dropbox, teammates and roles, billing and plans, integrations and the API. Use whenever someone asks "how do I…", "can Pics.io…", "where is the setting for…", "why does Pics.io…", or asks for documentation, a guide or a help article about Pics.io.
+description: "Answer questions about how Pics.io itself works by reading the official Help Center at help.pics.io. Use for questions about Pics.io features, setup and settings — keywording and AI tagging, collections and lightboards, smart collections and saved searches, custom fields and metadata, version control, comments and approvals, websites and shared collections, inboxes, facial recognition, storage and sync with Google Drive / S3 / Dropbox, teammates and roles, billing and plans, integrations and the API. Use whenever someone asks 'how do I…', 'can Pics.io…', 'where is the setting for…', 'why does Pics.io…', or asks for documentation, a guide or a help article about Pics.io."
 ---
 
 # Answering from the Pics.io Help Center

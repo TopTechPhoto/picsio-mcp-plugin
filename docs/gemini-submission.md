@@ -31,7 +31,7 @@ The CLI looks specifically for the release marked **Latest**.
 gh release create v0.1.0 \
   --title "Pics.io v0.1.0" \
   --notes-file - <<'EOF'
-First public release. Read-only Pics.io MCP tools plus two skills.
+First public release. Pics.io MCP tools plus two skills.
 EOF
 ```
 
@@ -42,7 +42,7 @@ prefix from the tag rather than putting a `v` into the manifest, where it
 wouldn't be valid semver for the other four ecosystems.
 
 Every release from here on needs the version bumped in all the manifests first;
-`node scripts/validate.mjs` enforces that they agree, and
+the validate action enforces that they agree, and
 [CONTRIBUTING.md](../CONTRIBUTING.md) lists the files.
 
 ## What users get
