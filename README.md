@@ -1,5 +1,3 @@
-<img src="./.claude-plugin/icon.png" alt="Pics.io" width="72" align="right">
-
 # Pics.io plugin
 
 > Official plugin and extension distribution for the [Pics.io](https://pics.io)
