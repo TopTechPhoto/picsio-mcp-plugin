@@ -1,0 +1,64 @@
+name: Publish Claude plugin branch
+
+# The Claude directory scans every file on the branch it follows, and refuses
+# repository tooling such as workflows. This copies only the plugin's own files
+# from master to the claude-plugin branch, which the directory should follow.
+# Don't edit that branch by hand.
+
+on:
+  push:
+    branches: [master]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: publish-claude-plugin
+  cancel-in-progress: false
+
+jobs:
+  publish:
+    name: Update the claude-plugin branch
+    if: github.ref == 'refs/heads/master'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '26'
+      - name: Validate manifests, skills and commands
+        uses: ./.github/actions/validate
+      - name: Copy the plugin files to the branch
+        shell: bash
+        run: |
+          set -euo pipefail
+          branch=claude-plugin
+          source_sha="$(git rev-parse HEAD)"
+
+          # Build a tree that holds only these paths. Add a path here when the
+          # Claude plugin starts to ship it.
+          git read-tree --empty
+          for path in \
+            .claude-plugin/plugin.json .claude-plugin/icon.png .mcp.json \
+            README.md LICENSE NOTICE commands skills; do
+            git ls-tree -r "$source_sha" -- "$path" | git update-index --index-info
+            git ls-files --error-unmatch -- "$path" >/dev/null
+          done
+          tree="$(git write-tree)"
+
+          parent=()
+          if git ls-remote --exit-code --heads origin "$branch" >/dev/null; then
+            git fetch --depth=1 origin "refs/heads/$branch"
+            if [[ "$(git rev-parse 'FETCH_HEAD^{tree}')" == "$tree" ]]; then
+              echo "The plugin files did not change."
+              exit 0
+            fi
+            parent=(-p "$(git rev-parse FETCH_HEAD)")
+          fi
+
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          commit="$(git commit-tree "$tree" "${parent[@]}" -m "Publish plugin files from $source_sha")"
+          git push origin "$commit:refs/heads/$branch"

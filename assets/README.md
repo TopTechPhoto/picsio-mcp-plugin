@@ -4,7 +4,7 @@ Brand artwork for marketplace listings and this repository's README.
 
 | File | What it is | Used by |
 | --- | --- | --- |
-| Logo | The square Pics.io app mark, PNG, 192×192. | The Codex, Cursor and portable manifests, and the README header. The Claude directory reads its own copy, the icon beside the Claude plugin manifest. |
+| Logo | The square Pics.io app mark, PNG, 192×192. | The Codex, Cursor and portable manifests. The Claude directory and the README header use a copy, the icon beside the Claude plugin manifest. |
 
 The validate action checks that every logo and icon path in a manifest resolves,
 so add the file before you reference it.

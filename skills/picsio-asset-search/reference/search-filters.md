@@ -1,7 +1,7 @@
 # `picsio_search_assets` — full filter reference
 
 Every parameter is optional and they combine with AND. Mirrors the Pics.io
-Search API. Canonical schema: [`mcp-manifest.json`](../../../mcp-manifest.json).
+Search API. If this page and the tool's own schema differ, follow the schema.
 
 ## Text and scope
 

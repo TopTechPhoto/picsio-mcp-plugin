@@ -6,6 +6,19 @@ All notable changes to this plugin are documented here. The format follows
 
 ## [Unreleased]
 
+### Added
+
+- A workflow that publishes only the Claude plugin's files to the `claude-plugin`
+  branch, for the Claude directory to follow.
+
+### Changed
+
+- The README covers using the plugin. Maintainer notes moved to CONTRIBUTING.
+
+### Removed
+
+- The static token example for clients without OAuth support.
+
 ## [1.1.0] — 2026-12-30
 
 ### Added
